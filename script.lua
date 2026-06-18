@@ -121,6 +121,29 @@ splash:Destroy()
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
 local Window = Library.CreateLib("Paris RP STAFF", "Midnight")
 
+--- Configuration persistante
+local ConfigFile = "ParisRP_Staff.json"
+local Config = {}
+
+local function SaveConfig()
+    pcall(function()
+        writefile(ConfigFile, game:GetService("HttpService"):JSONEncode(Config))
+    end)
+end
+
+local function LoadConfig()
+    local ok = pcall(function()
+        local data = readfile(ConfigFile)
+        if data then Config = game:GetService("HttpService"):JSONDecode(data) end
+    end)
+    if not ok then Config = {} end
+    if Config.theme == nil then Config.theme = "dark" end
+    if Config.esp == nil then Config.esp = false end
+    if Config.tickets == nil then Config.tickets = false end
+end
+
+LoadConfig()
+
 --- Cleanup system
 local AllConns = {}
 local AllDrawings = {}
@@ -273,8 +296,10 @@ local function SafeUpdateESP()
     if not ok then warn("ESP error:", err) end
 end
 
-ESPsection:NewToggle("ESP", "Toggle Player ESP", function(state)
+local ESPtoggleObj = ESPsection:NewToggle("ESP", "Toggle Player ESP", function(state)
     ESPtoggled = state
+    Config.esp = state
+    SaveConfig()
     if state then
         ClearESP()
         for _, player in pairs(game.Players:GetPlayers()) do
@@ -697,8 +722,10 @@ local function SetupChatListener()
     end
 end
 
-TicketsSection:NewToggle("Activer Tickets", "Ecouter les messages commencant par ///", function(state)
+local TicketstoggleObj = TicketsSection:NewToggle("Activer Tickets", "Ecouter les messages commencant par ///", function(state)
     TicketsEnabled = state
+    Config.tickets = state
+    SaveConfig()
     if state then
         CreateTicketUI()
         SetupChatListener()
@@ -714,6 +741,113 @@ TicketsSection:NewToggle("Activer Tickets", "Ecouter les messages commencant par
         end
     end
 end)
+
+--- Theme system
+local IsLightTheme = false
+
+local function GetTheme()
+    if IsLightTheme then
+        return {
+            bg    = Color3.fromRGB(245, 245, 250),
+            bg2   = Color3.fromRGB(235, 235, 242),
+            text  = Color3.fromRGB(30, 30, 40),
+            text2 = Color3.fromRGB(100, 100, 120),
+            text3 = Color3.fromRGB(130, 130, 150),
+            accent = Color3.fromRGB(60, 80, 220),
+            stroke = Color3.fromRGB(180, 180, 200),
+            ticketItem = Color3.fromRGB(230, 230, 238),
+            ticketTitle = Color3.fromRGB(60, 80, 220),
+            ticketText = Color3.fromRGB(40, 40, 50),
+            notifBg = Color3.fromRGB(250, 250, 255),
+            notifText2 = Color3.fromRGB(120, 120, 140),
+            notifStroke = Color3.fromRGB(200, 200, 215),
+            closeBtn = Color3.fromRGB(180, 50, 50),
+        }
+    else
+        return {
+            bg    = Color3.fromRGB(20, 20, 28),
+            bg2   = Color3.fromRGB(18, 18, 26),
+            text  = Color3.fromRGB(255, 255, 255),
+            text2 = Color3.fromRGB(160, 160, 180),
+            text3 = Color3.fromRGB(140, 140, 160),
+            accent = Color3.fromRGB(100, 120, 255),
+            stroke = Color3.fromRGB(50, 50, 70),
+            ticketItem = Color3.fromRGB(30, 30, 42),
+            ticketTitle = Color3.fromRGB(100, 120, 255),
+            ticketText = Color3.fromRGB(220, 220, 230),
+            notifBg = Color3.fromRGB(20, 20, 30),
+            notifText2 = Color3.fromRGB(160, 160, 180),
+            notifStroke = Color3.fromRGB(50, 50, 70),
+            closeBtn = Color3.fromRGB(80, 30, 30),
+        }
+    end
+end
+
+local function RefreshTicketTheme()
+    local th = GetTheme()
+    if TicketFrame then
+        TicketFrame.BackgroundColor3 = th.bg
+        local title = TicketFrame:FindFirstChild("Title")
+        if title then
+            title.BackgroundColor3 = th.ticketTitle
+            title.TextColor3 = Color3.fromRGB(255, 255, 255)
+        end
+        local stroke = TicketFrame:FindFirstChildOfClass("UIStroke")
+        if stroke then stroke.Color = th.stroke end
+        local list = TicketFrame:FindFirstChild("List")
+        if list then
+            list.ScrollBarImageColor3 = th.accent
+            for _, btn in pairs(list:GetChildren()) do
+                if btn:IsA("TextButton") and btn.Name:find("^Ticket_") then
+                    btn.BackgroundColor3 = th.ticketItem
+                    local msg = btn:FindFirstChild("TextLabel")
+                    if msg and msg:IsA("TextLabel") then msg.TextColor3 = th.ticketText end
+                    local close = btn:FindFirstChild("TextButton")
+                    if close and close ~= msg then
+                        close.BackgroundColor3 = th.closeBtn
+                    end
+                end
+            end
+        end
+    end
+    if TicketDetailGui then
+        local win = TicketDetailGui:FindFirstChild("Win")
+        if win then
+            win.BackgroundColor3 = th.bg2
+            local stroke = win:FindFirstChildOfClass("UIStroke")
+            if stroke then stroke.Color = th.stroke end
+            local hdr = win:FindFirstChild("Hdr")
+            if hdr then
+                hdr.BackgroundColor3 = th.accent
+                local cover = hdr:FindFirstChildOfClass("Frame")
+                if cover then cover.BackgroundColor3 = th.accent end
+            end
+            for _, lbl in pairs(win:GetChildren()) do
+                if lbl:IsA("TextLabel") and lbl ~= hdr then
+                    local c = lbl.TextColor3
+                    local ref = {Color3.fromRGB(255, 255, 255), Color3.fromRGB(220, 220, 230), Color3.fromRGB(140, 140, 160), Color3.fromRGB(180, 180, 180)}
+                    for _, r in pairs(ref) do
+                        if c == r then
+                            lbl.TextColor3 = (r == Color3.fromRGB(140, 140, 160) or r == Color3.fromRGB(180, 180, 180)) and th.text2 or th.text
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function ApplyTheme(name)
+    IsLightTheme = (name == "light")
+    local th = GetTheme()
+    NotifColors.info[1] = th.accent
+    NotifColors.success[1] = (IsLightTheme and Color3.fromRGB(40, 160, 70) or Color3.fromRGB(60, 200, 100))
+    NotifColors.warning[1] = (IsLightTheme and Color3.fromRGB(200, 140, 20) or Color3.fromRGB(255, 180, 40))
+    NotifColors.error[1] = (IsLightTheme and Color3.fromRGB(200, 40, 40) or Color3.fromRGB(220, 60, 60))
+    NotifColors.ticket[1] = (IsLightTheme and Color3.fromRGB(120, 60, 200) or Color3.fromRGB(160, 100, 255))
+    RefreshTicketTheme()
+end
 
 --- Notification system
 local NotifContainer = nil
@@ -765,9 +899,10 @@ local function Notify(ntype, title, desc, duration)
         layout.Parent = NotifContainer
     end
 
+    local th = GetTheme()
     local toast = Instance.new("Frame")
     toast.Size = UDim2.new(1, 0, 0, 0)
-    toast.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+    toast.BackgroundColor3 = th.notifBg
     toast.BackgroundTransparency = 0.08
     toast.BorderSizePixel = 0
     toast.ClipsDescendants = true
@@ -778,7 +913,7 @@ local function Notify(ntype, title, desc, duration)
     uc.Parent = toast
 
     local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(50, 50, 70)
+    stroke.Color = th.notifStroke
     stroke.Thickness = 1
     stroke.Transparency = 0.4
     stroke.Parent = toast
@@ -816,7 +951,7 @@ local function Notify(ntype, title, desc, duration)
     descLabel.Position = UDim2.new(0, 40, 0, 24)
     descLabel.BackgroundTransparency = 1
     descLabel.Text = desc or ""
-    descLabel.TextColor3 = Color3.fromRGB(160, 160, 180)
+    descLabel.TextColor3 = th.notifText2
     descLabel.Font = Enum.Font.Gotham
     descLabel.TextSize = 12
     descLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -828,7 +963,7 @@ local function Notify(ntype, title, desc, duration)
     xBtn.Position = UDim2.new(1, -26, 0, 6)
     xBtn.BackgroundTransparency = 1
     xBtn.Text = "✕"
-    xBtn.TextColor3 = Color3.fromRGB(100, 100, 120)
+    xBtn.TextColor3 = th.text2
     xBtn.Font = Enum.Font.Gotham
     xBtn.TextSize = 14
     xBtn.Parent = toast
@@ -901,6 +1036,70 @@ AddTicket = function(playerName, reason)
     OrigAddTicket(playerName, reason)
     Notify("ticket", "Nouveau ticket", playerName .. " : " .. reason)
 end
+
+--- Sound system
+local function PlayNotifSound()
+    local ok = pcall(function()
+        local s = Instance.new("Sound")
+        s.SoundId = "rbxassetid://9120383807"
+        s.Volume = 0.4
+        s.Parent = game:GetService("SoundService")
+        s:Play()
+        game:GetService("Debris"):AddItem(s, 2)
+    end)
+    if not ok then
+        pcall(function()
+            local s = Instance.new("Sound")
+            s.SoundId = "rbxassetid://138110033"
+            s.Volume = 0.3
+            s.Parent = game:GetService("SoundService")
+            s:Play()
+            game:GetService("Debris"):AddItem(s, 2)
+        end)
+    end
+end
+
+-- Hook sound into ticket notifications
+local OrigNotify = Notify
+Notify = function(ntype, title, desc, duration)
+    if ntype == "ticket" then PlayNotifSound() end
+    return OrigNotify(ntype, title, desc, duration)
+end
+
+--- Paramètres tab
+local SettingsTab = Window:NewTab("Paramètres")
+local SettingsSection = SettingsTab:NewSection("Préférences")
+
+SettingsSection:NewDropdown("Thème", "Changer le thème d'affichage", {"Sombre", "Clair"}, function(selected)
+    local name = (selected == "Clair") and "light" or "dark"
+    ApplyTheme(name)
+    Config.theme = name
+    SaveConfig()
+end)
+
+SettingsSection:NewButton("Tester notification", "Afficher une notification de test", function()
+    Notify("info", "Test notification", "Ceci est une notification de test")
+    task.wait(1)
+    Notify("success", "Succès", "Opération réussie")
+    task.wait(1)
+    Notify("warning", "Attention", "Ceci est un avertissement")
+    task.wait(1)
+    Notify("error", "Erreur", "Une erreur est survenue")
+    task.wait(1)
+    Notify("ticket", "Nouveau ticket", "Joueur: test")
+end)
+
+--- Applique la config sauvegardée au démarrage
+task.spawn(function()
+    task.wait(1.5)
+    ApplyTheme(Config.theme)
+    if Config.esp and not ESPtoggled and ESPtoggleObj then
+        pcall(function() ESPtoggleObj:Set(true) end)
+    end
+    if Config.tickets and not TicketsEnabled and TicketstoggleObj then
+        pcall(function() TicketstoggleObj:Set(true) end)
+    end
+end)
 
 --- Auto cleanup on GUI close
 spawn(function()
