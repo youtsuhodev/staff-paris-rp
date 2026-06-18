@@ -1,3 +1,22 @@
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+
+local function Tween(obj, props, duration, style, dir)
+    local info = TweenInfo.new(duration or 0.25, style or Enum.EasingStyle.Quart, dir or Enum.EasingDirection.Out)
+    local t = TweenService:Create(obj, info, props)
+    t:Play()
+    return t
+end
+
+local function HoverEffect(btn, hoverColor, normalColor)
+    btn.MouseEnter:Connect(function()
+        Tween(btn, {BackgroundColor3 = hoverColor}, 0.15)
+    end)
+    btn.MouseLeave:Connect(function()
+        Tween(btn, {BackgroundColor3 = normalColor}, 0.15)
+    end)
+end
+
 --- Splash screen
 local splash = Instance.new("ScreenGui")
 splash.Name = "SplashScreen"
@@ -15,17 +34,28 @@ end
 
 local splashBg = Instance.new("Frame")
 splashBg.Size = UDim2.new(1, 0, 1, 0)
-splashBg.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+splashBg.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+splashBg.BackgroundTransparency = 1
 splashBg.BorderSizePixel = 0
 splashBg.Parent = splash
+
+local grad = Instance.new("UIGradient")
+grad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(15, 15, 20)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 15, 30)),
+})
+grad.Rotation = 135
+grad.Parent = splashBg
+
+Tween(splashBg, {BackgroundTransparency = 0}, 0.4)
 
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Size = UDim2.new(1, 0, 0, 80)
 titleLabel.Position = UDim2.new(0, 0, 0.5, -90)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = "PARIS RP"
-titleLabel.TextColor3 = Color3.fromRGB(200, 30, 30)
-titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextColor3 = Color3.fromRGB(100, 120, 255)
+titleLabel.Font = Enum.Font.GothamBlack
 titleLabel.TextSize = 72
 titleLabel.TextTransparency = 1
 titleLabel.Parent = splashBg
@@ -34,11 +64,12 @@ local subLabel = Instance.new("TextLabel")
 subLabel.Size = UDim2.new(1, 0, 0, 50)
 subLabel.Position = UDim2.new(0, 0, 0.5, -15)
 subLabel.BackgroundTransparency = 1
-subLabel.Text = "STAFF"
+subLabel.Text = "S T A F F"
 subLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-subLabel.Font = Enum.Font.Gotham
-subLabel.TextSize = 40
+subLabel.Font = Enum.Font.GothamMedium
+subLabel.TextSize = 36
 subLabel.TextTransparency = 1
+subLabel.TextXAlignment = Enum.TextXAlignment.Center
 subLabel.Parent = splashBg
 
 local playerName = "Joueur"
@@ -50,44 +81,45 @@ nameLabel.Size = UDim2.new(1, 0, 0, 40)
 nameLabel.Position = UDim2.new(0, 0, 0.5, 55)
 nameLabel.BackgroundTransparency = 1
 nameLabel.Text = "Bienvenue " .. playerName
-nameLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+nameLabel.TextColor3 = Color3.fromRGB(140, 140, 160)
 nameLabel.Font = Enum.Font.Gotham
-nameLabel.TextSize = 28
+nameLabel.TextSize = 24
 nameLabel.TextTransparency = 1
 nameLabel.Parent = splashBg
 
 local barBg = Instance.new("Frame")
-barBg.Size = UDim2.new(0, 200, 0, 3)
-barBg.Position = UDim2.new(0.5, -100, 0.5, 65)
-barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+barBg.Size = UDim2.new(0, 220, 0, 4)
+barBg.Position = UDim2.new(0.5, -110, 0.5, 70)
+barBg.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
 barBg.BorderSizePixel = 0
 barBg.Parent = splashBg
+Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
 
 local barFill = Instance.new("Frame")
 barFill.Size = UDim2.new(0, 0, 1, 0)
-barFill.BackgroundColor3 = Color3.fromRGB(200, 30, 30)
+barFill.BackgroundColor3 = Color3.fromRGB(100, 120, 255)
 barFill.BorderSizePixel = 0
 barFill.Parent = barBg
+Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
 
-local TweenService = game:GetService("TweenService")
+local fadeIn = TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+Tween(titleLabel, {TextTransparency = 0}, 0.6, Enum.EasingStyle.Quint)
+task.wait(0.25)
+Tween(subLabel, {TextTransparency = 0}, 0.6, Enum.EasingStyle.Quint)
+task.wait(0.25)
+Tween(nameLabel, {TextTransparency = 0}, 0.5, Enum.EasingStyle.Quint)
+Tween(barFill, {Size = UDim2.new(1, 0, 1, 0)}, 1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+task.wait(1.6)
 
-local fadeIn = TweenInfo.new(0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-TweenService:Create(titleLabel, fadeIn, {TextTransparency = 0}):Play()
-task.wait(0.3)
-TweenService:Create(subLabel, fadeIn, {TextTransparency = 0}):Play()
-task.wait(0.3)
-TweenService:Create(nameLabel, TweenInfo.new(0.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
-TweenService:Create(barFill, TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Size = UDim2.new(1, 0, 1, 0)}):Play()
-task.wait(1.8)
-TweenService:Create(splashBg, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {BackgroundTransparency = 1}):Play()
-TweenService:Create(titleLabel, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
-TweenService:Create(subLabel, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
-TweenService:Create(nameLabel, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
-task.wait(0.5)
+Tween(splashBg, {BackgroundTransparency = 1}, 0.4)
+Tween(titleLabel, {TextTransparency = 1}, 0.35)
+Tween(subLabel, {TextTransparency = 1}, 0.35)
+Tween(nameLabel, {TextTransparency = 1}, 0.35)
+task.wait(0.45)
 splash:Destroy()
 
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
-local Window = Library.CreateLib("Paris RP STAFF", "BloodTheme")
+local Window = Library.CreateLib("Paris RP STAFF", "Midnight")
 
 --- Cleanup system
 local AllConns = {}
@@ -135,29 +167,28 @@ local function ClearESP()
     ESPobjects = {}
 end
 
-local function SafeUpdateESP()
-    local ok, err = pcall(UpdateESP)
-    if not ok then warn("ESP error:", err) end
-end
-
 local function CreateESP(player)
     local box = AddDrawing(Drawing.new("Square"))
-    box.Color = Color3.fromRGB(255, 50, 50)
-    box.Thickness = 2
+    box.Color = Color3.fromRGB(100, 120, 255)
+    box.Thickness = 1.5
     box.Filled = false
     box.Transparency = 0
+    box.Visible = false
 
     local text = AddDrawing(Drawing.new("Text"))
     text.Color = Color3.fromRGB(255, 255, 255)
-    text.Size = 14
+    text.Size = 13
     text.Center = true
     text.Outline = true
+    text.OutlineColor = Color3.fromRGB(0, 0, 0)
+    text.Visible = false
 
     local distText = AddDrawing(Drawing.new("Text"))
-    distText.Color = Color3.fromRGB(200, 200, 200)
-    distText.Size = 12
+    distText.Color = Color3.fromRGB(140, 160, 255)
+    distText.Size = 11
     distText.Center = true
     distText.Outline = true
+    distText.Visible = false
 
     ESPobjects[player] = {Box = box, Text = text, Distance = distText}
 end
@@ -185,7 +216,7 @@ local function UpdateESP()
                 objects.Text.Text = player.Name
 
                 objects.Distance.Visible = true
-                objects.Distance.Position = Vector2.new(pos.X, pos.Y + size.Y / 2 + 2)
+                objects.Distance.Position = Vector2.new(pos.X, pos.Y + size.Y / 2 + 4)
                 objects.Distance.Text = math.floor(dist) .. "m"
             else
                 objects.Box.Visible = false
@@ -198,6 +229,11 @@ local function UpdateESP()
             objects.Distance.Visible = false
         end
     end
+end
+
+local function SafeUpdateESP()
+    local ok, err = pcall(UpdateESP)
+    if not ok then warn("ESP error:", err) end
 end
 
 ESPsection:NewToggle("ESP", "Toggle Player ESP", function(state)
@@ -252,44 +288,59 @@ local function CreateTicketUI()
     TicketFrame.Name = "TicketFrame"
     TicketFrame.Size = UDim2.new(0, 280, 0, 30)
     TicketFrame.Position = UDim2.new(1, -290, 0, 10)
-    TicketFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
-    TicketFrame.BackgroundTransparency = 0
+    TicketFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+    TicketFrame.BackgroundTransparency = 0.05
     TicketFrame.BorderSizePixel = 0
     TicketFrame.Parent = TicketGui
 
+    local uc = Instance.new("UICorner")
+    uc.CornerRadius = UDim.new(0, 8)
+    uc.Parent = TicketFrame
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(50, 50, 70)
+    stroke.Thickness = 1
+    stroke.Transparency = 0.5
+    stroke.Parent = TicketFrame
+
     local title = Instance.new("TextLabel")
     title.Name = "Title"
-    title.Size = UDim2.new(1, 0, 0, 24)
-    title.BackgroundColor3 = Color3.fromRGB(200, 30, 30)
+    title.Size = UDim2.new(1, 0, 0, 28)
+    title.BackgroundColor3 = Color3.fromRGB(100, 120, 255)
     title.BorderSizePixel = 0
     title.Text = "  Tickets d'aide"
     title.TextColor3 = Color3.fromRGB(255, 255, 255)
-    title.Font = Enum.Font.SourceSansBold
-    title.TextSize = 14
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 13
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.Parent = TicketFrame
 
+    local ucTitle = Instance.new("UICorner")
+    ucTitle.CornerRadius = UDim.new(0, 8)
+    ucTitle.Parent = title
+
     local list = Instance.new("ScrollingFrame")
     list.Name = "List"
-    list.Size = UDim2.new(1, 0, 1, -24)
-    list.Position = UDim2.new(0, 0, 0, 24)
+    list.Size = UDim2.new(1, 0, 1, -28)
+    list.Position = UDim2.new(0, 0, 0, 28)
     list.BackgroundTransparency = 1
     list.BorderSizePixel = 0
-    list.ScrollBarThickness = 4
+    list.ScrollBarThickness = 3
+    list.ScrollBarImageColor3 = Color3.fromRGB(100, 120, 255)
     list.CanvasSize = UDim2.new(0, 0, 0, 0)
     list.AutomaticCanvasSize = Enum.AutomaticSize.Y
     list.Parent = TicketFrame
 
     local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 2)
+    layout.Padding = UDim.new(0, 3)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
     layout.Parent = list
 
     local padding = Instance.new("UIPadding")
     padding.PaddingLeft = UDim.new(0, 4)
     padding.PaddingRight = UDim.new(0, 4)
-    padding.PaddingTop = UDim.new(0, 2)
-    padding.PaddingBottom = UDim.new(0, 2)
+    padding.PaddingTop = UDim.new(0, 3)
+    padding.PaddingBottom = UDim.new(0, 3)
     padding.Parent = list
 end
 
@@ -331,30 +382,60 @@ local function OpenTicketDetail(playerName, reason)
     end
     TicketDetailGui = gui
 
-    local UIS = game:GetService("UserInputService")
     local dragging = false
     local ds, wp
 
     local win = Instance.new("TextButton")
     win.Name = "Win"
-    win.Size = UDim2.new(0, 260, 0, 140)
-    win.Position = UDim2.new(0.5, -130, 0.5, -70)
-    win.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    win.Size = UDim2.new(0, 260, 0, 148)
+    win.Position = UDim2.new(0.5, -130, 0.5, -74)
+    win.AnchorPoint = Vector2.new(0, 0)
+    win.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+    win.BackgroundTransparency = 0.05
     win.BorderSizePixel = 0
     win.Text = ""
     win.AutoButtonColor = false
     win.Parent = gui
+    win.ClipsDescendants = true
+
+    local winUC = Instance.new("UICorner")
+    winUC.CornerRadius = UDim.new(0, 10)
+    winUC.Parent = win
+
+    local winStroke = Instance.new("UIStroke")
+    winStroke.Color = Color3.fromRGB(50, 50, 70)
+    winStroke.Thickness = 1
+    winStroke.Transparency = 0.4
+    winStroke.Parent = win
+
+    win.Size = UDim2.new(0, 0, 0, 0)
+    win.Position = UDim2.new(0.5, 0, 0.5, 0)
+    Tween(win, {
+        Size = UDim2.new(0, 260, 0, 148),
+        Position = UDim2.new(0.5, -130, 0.5, -74)
+    }, 0.3, Enum.EasingStyle.Quint)
 
     local hdr = Instance.new("TextButton")
     hdr.Name = "Hdr"
-    hdr.Size = UDim2.new(1, 0, 0, 28)
-    hdr.BackgroundColor3 = Color3.fromRGB(200, 30, 30)
+    hdr.Size = UDim2.new(1, 0, 0, 30)
+    hdr.BackgroundColor3 = Color3.fromRGB(100, 120, 255)
     hdr.BorderSizePixel = 0
     hdr.Text = ""
     hdr.AutoButtonColor = false
     hdr.Parent = win
     hdr.Active = true
     hdr.Selectable = true
+
+    local hdrUC = Instance.new("UICorner")
+    hdrUC.CornerRadius = UDim.new(0, 10)
+    hdrUC.Parent = hdr
+
+    local hdrCover = Instance.new("Frame")
+    hdrCover.Size = UDim2.new(1, 0, 0, 10)
+    hdrCover.Position = UDim2.new(0, 0, 1, -10)
+    hdrCover.BackgroundColor3 = Color3.fromRGB(100, 120, 255)
+    hdrCover.BorderSizePixel = 0
+    hdrCover.Parent = hdr
 
     hdr.MouseButton1Down:Connect(function()
         dragging = true
@@ -374,79 +455,85 @@ local function OpenTicketDetail(playerName, reason)
     table.insert(TicketDetailConns, c2)
 
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, -28, 1, 0)
-    title.Position = UDim2.new(0, 6, 0, 0)
+    title.Size = UDim2.new(1, -30, 1, 0)
+    title.Position = UDim2.new(0, 8, 0, 0)
     title.BackgroundTransparency = 1
     title.Text = "Ticket"
     title.TextColor3 = Color3.fromRGB(255, 255, 255)
     title.Font = Enum.Font.GothamBold
-    title.TextSize = 15
+    title.TextSize = 14
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.TextYAlignment = Enum.TextYAlignment.Center
     title.Parent = hdr
 
     local xBtn = Instance.new("TextButton")
-    xBtn.Size = UDim2.new(0, 20, 0, 20)
-    xBtn.Position = UDim2.new(1, -24, 0, 4)
-    xBtn.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+    xBtn.Size = UDim2.new(0, 22, 0, 22)
+    xBtn.Position = UDim2.new(1, -26, 0, 4)
+    xBtn.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
     xBtn.BorderSizePixel = 0
     xBtn.Text = "X"
     xBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
     xBtn.Font = Enum.Font.GothamBold
-    xBtn.TextSize = 13
+    xBtn.TextSize = 12
     xBtn.Parent = hdr
     xBtn.MouseButton1Click:Connect(CloseTicketDetail)
+    HoverEffect(xBtn, Color3.fromRGB(255, 80, 80), Color3.fromRGB(220, 60, 60))
+    Instance.new("UICorner", xBtn).CornerRadius = UDim.new(0, 6)
 
     local tx1 = Instance.new("TextLabel")
-    tx1.Size = UDim2.new(1, -12, 0, 18)
-    tx1.Position = UDim2.new(0, 6, 0, 34)
+    tx1.Size = UDim2.new(1, -16, 0, 20)
+    tx1.Position = UDim2.new(0, 8, 0, 36)
     tx1.BackgroundTransparency = 1
-    tx1.Text = playerName
+    tx1.Text = "Joueur: " .. playerName
     tx1.TextColor3 = Color3.fromRGB(255, 255, 255)
     tx1.Font = Enum.Font.GothamBold
-    tx1.TextSize = 14
+    tx1.TextSize = 13
     tx1.TextXAlignment = Enum.TextXAlignment.Left
     tx1.Parent = win
 
     local tx2 = Instance.new("TextLabel")
-    tx2.Size = UDim2.new(1, -12, 0, 28)
-    tx2.Position = UDim2.new(0, 6, 0, 52)
+    tx2.Size = UDim2.new(1, -16, 0, 30)
+    tx2.Position = UDim2.new(0, 8, 0, 56)
     tx2.BackgroundTransparency = 1
     tx2.Text = reason
-    tx2.TextColor3 = Color3.fromRGB(180, 180, 180)
+    tx2.TextColor3 = Color3.fromRGB(140, 140, 160)
     tx2.Font = Enum.Font.Gotham
-    tx2.TextSize = 13
+    tx2.TextSize = 12
     tx2.TextXAlignment = Enum.TextXAlignment.Left
     tx2.TextWrapped = true
     tx2.Parent = win
 
     local b1 = Instance.new("TextButton")
-    b1.Size = UDim2.new(1, -12, 0, 28)
-    b1.Position = UDim2.new(0, 6, 0, 84)
-    b1.BackgroundColor3 = Color3.fromRGB(35, 120, 220)
+    b1.Size = UDim2.new(1, -16, 0, 30)
+    b1.Position = UDim2.new(0, 8, 0, 90)
+    b1.BackgroundColor3 = Color3.fromRGB(100, 120, 255)
     b1.BorderSizePixel = 0
     b1.Text = "Copier la commande TP"
     b1.TextColor3 = Color3.fromRGB(255, 255, 255)
     b1.Font = Enum.Font.GothamBold
-    b1.TextSize = 14
+    b1.TextSize = 13
     b1.Parent = win
     b1.MouseButton1Click:Connect(function()
         CopyTPCommand(playerName)
+        Tween(b1, {BackgroundColor3 = Color3.fromRGB(60, 200, 100)}, 0.2)
         b1.Text = "Copie !"
-        b1.BackgroundColor3 = Color3.fromRGB(40, 150, 50)
     end)
+    HoverEffect(b1, Color3.fromRGB(120, 140, 255), Color3.fromRGB(100, 120, 255))
+    Instance.new("UICorner", b1).CornerRadius = UDim.new(0, 6)
 
     local b2 = Instance.new("TextButton")
-    b2.Size = UDim2.new(1, -12, 0, 24)
-    b2.Position = UDim2.new(0, 6, 0, 114)
-    b2.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
+    b2.Size = UDim2.new(1, -16, 0, 26)
+    b2.Position = UDim2.new(0, 8, 0, 124)
+    b2.BackgroundColor3 = Color3.fromRGB(35, 35, 48)
     b2.BorderSizePixel = 0
     b2.Text = "Fermer"
-    b2.TextColor3 = Color3.fromRGB(200, 200, 200)
+    b2.TextColor3 = Color3.fromRGB(120, 120, 140)
     b2.Font = Enum.Font.Gotham
-    b2.TextSize = 13
+    b2.TextSize = 12
     b2.Parent = win
     b2.MouseButton1Click:Connect(CloseTicketDetail)
+    HoverEffect(b2, Color3.fromRGB(50, 50, 65), Color3.fromRGB(35, 35, 48))
+    Instance.new("UICorner", b2).CornerRadius = UDim.new(0, 6)
 end
 
 local function AddTicket(playerName, reason)
@@ -457,19 +544,23 @@ local function AddTicket(playerName, reason)
     local label = Instance.new("TextButton")
     label.Name = "Ticket_" .. playerName
     label.Size = UDim2.new(1, -8, 0, 28)
-    label.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
+    label.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
     label.BorderSizePixel = 0
     label.Text = ""
     label.AutoButtonColor = false
     label.Parent = list
 
+    local lblUC = Instance.new("UICorner")
+    lblUC.CornerRadius = UDim.new(0, 6)
+    lblUC.Parent = label
+
     local icon = Instance.new("TextLabel")
     icon.Size = UDim2.new(0, 20, 1, 0)
     icon.BackgroundTransparency = 1
     icon.Text = "!"
-    icon.TextColor3 = Color3.fromRGB(255, 220, 60)
-    icon.Font = Enum.Font.SourceSansBold
-    icon.TextSize = 16
+    icon.TextColor3 = Color3.fromRGB(100, 120, 255)
+    icon.Font = Enum.Font.GothamBold
+    icon.TextSize = 15
     icon.Parent = label
 
     local msg = Instance.new("TextLabel")
@@ -477,9 +568,9 @@ local function AddTicket(playerName, reason)
     msg.Position = UDim2.new(0, 22, 0, 0)
     msg.BackgroundTransparency = 1
     msg.Text = playerName .. " : " .. reason
-    msg.TextColor3 = Color3.fromRGB(255, 255, 255)
-    msg.Font = Enum.Font.SourceSans
-    msg.TextSize = 13
+    msg.TextColor3 = Color3.fromRGB(220, 220, 230)
+    msg.Font = Enum.Font.Gotham
+    msg.TextSize = 12
     msg.TextXAlignment = Enum.TextXAlignment.Left
     msg.TextTruncate = Enum.TextTruncate.AtEnd
     msg.Parent = label
@@ -488,22 +579,32 @@ local function AddTicket(playerName, reason)
         OpenTicketDetail(playerName, reason)
     end)
 
+    HoverEffect(label, Color3.fromRGB(40, 40, 55), Color3.fromRGB(30, 30, 42))
+
     local closeBtn = Instance.new("TextButton")
     closeBtn.Size = UDim2.new(0, 18, 0, 18)
     closeBtn.Position = UDim2.new(1, -22, 0, 5)
-    closeBtn.BackgroundColor3 = Color3.fromRGB(80, 25, 25)
+    closeBtn.BackgroundColor3 = Color3.fromRGB(80, 30, 30)
     closeBtn.BorderSizePixel = 0
     closeBtn.Text = "X"
-    closeBtn.TextColor3 = Color3.fromRGB(255, 120, 120)
-    closeBtn.Font = Enum.Font.SourceSansBold
-    closeBtn.TextSize = 12
+    closeBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
+    closeBtn.Font = Enum.Font.GothamBold
+    closeBtn.TextSize = 11
     closeBtn.Parent = label
     closeBtn.MouseButton1Click:Connect(function()
+        Tween(label, {Size = UDim2.new(1, -8, 0, 0), BackgroundTransparency = 1}, 0.2)
+        task.wait(0.2)
         label:Destroy()
-        TicketFrame.Size = UDim2.new(0, 280, 0, math.min(30 + #list:GetChildren() * 28, 300))
+        TicketFrame.Size = UDim2.new(0, 280, 0, math.min(30 + #list:GetChildren() * 31, 300))
     end)
+    HoverEffect(closeBtn, Color3.fromRGB(120, 35, 35), Color3.fromRGB(80, 30, 30))
+    Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 4)
 
-    TicketFrame.Size = UDim2.new(0, 280, 0, math.min(30 + #list:GetChildren() * 28, 300))
+    label.Size = UDim2.new(1, -8, 0, 0)
+    label.BackgroundTransparency = 1
+    Tween(label, {Size = UDim2.new(1, -8, 0, 28), BackgroundTransparency = 0}, 0.25, Enum.EasingStyle.Quint)
+
+    TicketFrame.Size = UDim2.new(0, 280, 0, math.min(30 + #list:GetChildren() * 31, 300))
 end
 
 local function SetupChatListener()
