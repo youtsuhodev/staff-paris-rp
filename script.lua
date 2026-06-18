@@ -163,6 +163,8 @@ local function ClearESP()
         if obj.Box then obj.Box:Remove() end
         if obj.Text then obj.Text:Remove() end
         if obj.Distance then obj.Distance:Remove() end
+        if obj.HealthBar then obj.HealthBar:Remove() end
+        if obj.HealthBg then obj.HealthBg:Remove() end
     end
     ESPobjects = {}
 end
@@ -170,7 +172,6 @@ end
 local function CreateESP(player)
     local box = AddDrawing(Drawing.new("Square"))
     box.Color = Color3.fromRGB(100, 120, 255)
-    box.Thickness = 1.5
     box.Filled = false
     box.Transparency = 0
     box.Visible = false
@@ -190,7 +191,19 @@ local function CreateESP(player)
     distText.Outline = true
     distText.Visible = false
 
-    ESPobjects[player] = {Box = box, Text = text, Distance = distText}
+    local healthBg = AddDrawing(Drawing.new("Square"))
+    healthBg.Color = Color3.fromRGB(30, 30, 30)
+    healthBg.Filled = true
+    healthBg.Transparency = 0
+    healthBg.Visible = false
+
+    local healthBar = AddDrawing(Drawing.new("Square"))
+    healthBar.Color = Color3.fromRGB(60, 200, 60)
+    healthBar.Filled = true
+    healthBar.Transparency = 0
+    healthBar.Visible = false
+
+    ESPobjects[player] = {Box = box, Text = text, Distance = distText, HealthBar = healthBar, HealthBg = healthBg}
 end
 
 local function UpdateESP()
@@ -206,6 +219,8 @@ local function UpdateESP()
             if onScreen then
                 local scale = math.clamp(600 / dist, 0.5, 3)
                 local size = Vector2.new(40 * scale, 60 * scale)
+                local barW = 5 * scale
+                local barX = pos.X - size.X / 2 - barW - 3
 
                 objects.Box.Visible = true
                 objects.Box.Position = Vector2.new(pos.X - size.X / 2, pos.Y - size.Y / 2)
@@ -218,15 +233,37 @@ local function UpdateESP()
                 objects.Distance.Visible = true
                 objects.Distance.Position = Vector2.new(pos.X, pos.Y + size.Y / 2 + 4)
                 objects.Distance.Text = math.floor(dist) .. "m"
+
+                local hum = player.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    local hp = hum.Health / hum.MaxHealth
+                    local hpColor = hp > 0.5 and Color3.fromRGB(60, 200, 60) or hp > 0.25 and Color3.fromRGB(220, 200, 40) or Color3.fromRGB(220, 50, 50)
+
+                    objects.HealthBg.Visible = true
+                    objects.HealthBg.Position = Vector2.new(barX, pos.Y - size.Y / 2)
+                    objects.HealthBg.Size = Vector2.new(barW, size.Y)
+
+                    objects.HealthBar.Visible = true
+                    objects.HealthBar.Color = hpColor
+                    objects.HealthBar.Position = Vector2.new(barX, pos.Y + size.Y / 2 * (1 - hp * 2))
+                    objects.HealthBar.Size = Vector2.new(barW, size.Y * hp)
+                else
+                    objects.HealthBg.Visible = false
+                    objects.HealthBar.Visible = false
+                end
             else
                 objects.Box.Visible = false
                 objects.Text.Visible = false
                 objects.Distance.Visible = false
+                objects.HealthBg.Visible = false
+                objects.HealthBar.Visible = false
             end
         else
             objects.Box.Visible = false
             objects.Text.Visible = false
             objects.Distance.Visible = false
+            objects.HealthBg.Visible = false
+            objects.HealthBar.Visible = false
         end
     end
 end
