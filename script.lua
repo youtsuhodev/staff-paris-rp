@@ -78,7 +78,7 @@ if plr then playerName = plr.Name end
 
 local nameLabel = Instance.new("TextLabel")
 nameLabel.Size = UDim2.new(1, 0, 0, 40)
-nameLabel.Position = UDim2.new(0, 0, 0.5, 55)
+nameLabel.Position = UDim2.new(0, 0, 0.5, 80)
 nameLabel.BackgroundTransparency = 1
 nameLabel.Text = "Bienvenue " .. playerName
 nameLabel.TextColor3 = Color3.fromRGB(140, 140, 160)
@@ -1089,6 +1089,156 @@ SettingsSection:NewButton("Tester notification", "Afficher une notification de t
     Notify("ticket", "Nouveau ticket", "Joueur: test")
 end)
 
+--- Info tab
+local InfoTab = Window:NewTab("Infos")
+local InfoSection = InfoTab:NewSection("Développeur")
+
+local InfoGui = Instance.new("ScreenGui")
+InfoGui.Name = "InfoDevGui"
+InfoGui.ResetOnSpawn = false
+InfoGui.DisplayOrder = 600
+InfoGui.IgnoreGuiInset = true
+InfoGui.Enabled = false
+local ok = pcall(function() InfoGui.Parent = game:GetService("CoreGui") end)
+if not ok then
+    local p = game.Players.LocalPlayer
+    if p then
+        local pg = p:FindFirstChild("PlayerGui")
+        if pg then InfoGui.Parent = pg end
+    end
+end
+
+local InfoBg = Instance.new("Frame")
+InfoBg.Size = UDim2.new(0, 300, 0, 160)
+InfoBg.Position = UDim2.new(0.5, -150, 0.5, -80)
+InfoBg.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+InfoBg.BackgroundTransparency = 0.05
+InfoBg.BorderSizePixel = 0
+InfoBg.Parent = InfoGui
+local bgUC = Instance.new("UICorner")
+bgUC.CornerRadius = UDim.new(0, 12)
+bgUC.Parent = InfoBg
+local bgStroke = Instance.new("UIStroke")
+bgStroke.Color = Color3.fromRGB(50, 50, 70)
+bgStroke.Thickness = 1
+bgStroke.Transparency = 0.4
+bgStroke.Parent = InfoBg
+
+local avatar = Instance.new("ImageLabel")
+avatar.Size = UDim2.new(0, 80, 0, 80)
+avatar.Position = UDim2.new(0, 15, 0, 15)
+avatar.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+avatar.BorderSizePixel = 0
+avatar.Image = "https://avatars.githubusercontent.com/u/110821381?s=400&u=139df03082efc0268f735e276c13ae09c25677d2&v=4"
+avatar.ScaleType = Enum.ScaleType.Fit
+avatar.Parent = InfoBg
+local avatarUC = Instance.new("UICorner")
+avatarUC.CornerRadius = UDim.new(1, 0)
+avatarUC.Parent = avatar
+local avatarStroke = Instance.new("UIStroke")
+avatarStroke.Color = Color3.fromRGB(100, 120, 255)
+avatarStroke.Thickness = 2.5
+avatarStroke.Parent = avatar
+
+local devName = Instance.new("TextLabel")
+devName.Size = UDim2.new(1, -115, 0, 28)
+devName.Position = UDim2.new(0, 110, 0, 18)
+devName.BackgroundTransparency = 1
+devName.Text = "youtsuhodev"
+devName.TextColor3 = Color3.fromRGB(100, 120, 255)
+devName.Font = Enum.Font.GothamBlack
+devName.TextSize = 24
+devName.TextXAlignment = Enum.TextXAlignment.Left
+devName.Parent = InfoBg
+
+local devRole = Instance.new("TextLabel")
+devRole.Size = UDim2.new(1, -115, 0, 18)
+devRole.Position = UDim2.new(0, 110, 0, 48)
+devRole.BackgroundTransparency = 1
+devRole.Text = "Développeur Roblox"
+devRole.TextColor3 = Color3.fromRGB(160, 160, 180)
+devRole.Font = Enum.Font.Gotham
+devRole.TextSize = 14
+devRole.TextXAlignment = Enum.TextXAlignment.Left
+devRole.Parent = InfoBg
+
+local devDesc = Instance.new("TextLabel")
+devDesc.Size = UDim2.new(1, -30, 0, 16)
+devDesc.Position = UDim2.new(0, 15, 0, 105)
+devDesc.BackgroundTransparency = 1
+devDesc.Text = "Script Paris RP STAFF — fait par youtsuhodev"
+devDesc.TextColor3 = Color3.fromRGB(120, 120, 140)
+devDesc.Font = Enum.Font.Gotham
+devDesc.TextSize = 12
+devDesc.TextXAlignment = Enum.TextXAlignment.Left
+devDesc.Parent = InfoBg
+
+local gitBtn = Instance.new("TextButton")
+gitBtn.Size = UDim2.new(1, -30, 0, 34)
+gitBtn.Position = UDim2.new(0, 15, 0, 120)
+gitBtn.BackgroundColor3 = Color3.fromRGB(100, 120, 255)
+gitBtn.BorderSizePixel = 0
+gitBtn.Text = "Ouvrir GitHub"
+gitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+gitBtn.Font = Enum.Font.GothamBold
+gitBtn.TextSize = 14
+gitBtn.Parent = InfoBg
+local gitBtnUC = Instance.new("UICorner")
+gitBtnUC.CornerRadius = UDim.new(0, 8)
+gitBtnUC.Parent = gitBtn
+gitBtn.MouseButton1Click:Connect(function()
+    pcall(function() setclipboard("https://github.com/youtsuhodev/") end)
+    gitBtn.Text = "Copié !"
+    gitBtn.BackgroundColor3 = Color3.fromRGB(60, 200, 100)
+    Notify("success", "GitHub copié", "https://github.com/youtsuhodev/")
+    task.wait(1.5)
+    gitBtn.Text = "Ouvrir GitHub"
+    gitBtn.BackgroundColor3 = Color3.fromRGB(100, 120, 255)
+end)
+
+InfoSection:NewLabel("Développé par youtsuhodev")
+InfoSection:NewLabel("GitHub : https://github.com/youtsuhodev/")
+
+-- Show/hide overlay when tab is selected
+local InfoTabBtn = nil
+spawn(function()
+    task.wait(1)
+    for _, v in pairs(game:GetService("CoreGui"):GetDescendants()) do
+        if v:IsA("TextButton") and v.Text == "Infos" and v:FindFirstAncestorOfClass("ScreenGui") then
+            InfoTabBtn = v
+            InfoTabBtn.MouseButton1Click:Connect(function()
+                task.wait(0.1)
+                InfoGui.Enabled = true
+            end)
+            break
+        end
+    end
+    if not InfoTabBtn then
+        for _, v in pairs(game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants()) do
+            if v:IsA("TextButton") and v.Text == "Infos" then
+                InfoTabBtn = v
+                InfoTabBtn.MouseButton1Click:Connect(function()
+                    task.wait(0.1)
+                    InfoGui.Enabled = true
+                end)
+                break
+            end
+        end
+    end
+    -- Hide overlay when clicking outside
+    local uis = game:GetService("UserInputService")
+    uis.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 and InfoGui.Enabled then
+            local pos = uis:GetMouseLocation()
+            local absPos = InfoBg.AbsolutePosition
+            local absSize = InfoBg.AbsoluteSize
+            if pos.X < absPos.X or pos.X > absPos.X + absSize.X or pos.Y < absPos.Y or pos.Y > absPos.Y + absSize.Y then
+                InfoGui.Enabled = false
+            end
+        end
+    end)
+end)
+
 --- Applique la config sauvegardée au démarrage
 task.spawn(function()
     task.wait(1.5)
@@ -1128,6 +1278,7 @@ spawn(function()
                 if NotifGui then pcall(function() NotifGui:Destroy() end) NotifGui = nil end
                 NotifContainer = nil
                 NotifQueue = {}
+                if InfoGui then pcall(function() InfoGui:Destroy() end) InfoGui = nil end
                 FullCleanup()
             end)
             break
