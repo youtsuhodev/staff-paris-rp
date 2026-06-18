@@ -715,6 +715,193 @@ TicketsSection:NewToggle("Activer Tickets", "Ecouter les messages commencant par
     end
 end)
 
+--- Notification system
+local NotifContainer = nil
+local NotifQueue = {}
+local NotifActive = 0
+local NotifMaxVisible = 5
+local NotifGui = nil
+
+local NotifColors = {
+    info    = { Color3.fromRGB(60, 140, 255), "i" },
+    success = { Color3.fromRGB(60, 200, 100), "✓" },
+    warning = { Color3.fromRGB(255, 180, 40),  "!" },
+    error   = { Color3.fromRGB(220, 60, 60),   "✗" },
+    ticket  = { Color3.fromRGB(160, 100, 255), "●" },
+}
+
+local function Notify(ntype, title, desc, duration)
+    duration = duration or 5
+    local col, icon = unpack(NotifColors[ntype] or NotifColors.info)
+
+    if not NotifGui then
+        NotifGui = Instance.new("ScreenGui")
+        NotifGui.Name = "NotifGui"
+        NotifGui.ResetOnSpawn = false
+        NotifGui.DisplayOrder = 500
+        NotifGui.IgnoreGuiInset = true
+        local ok = pcall(function() NotifGui.Parent = game:GetService("CoreGui") end)
+        if not ok then
+            local p = game.Players.LocalPlayer
+            if p then
+                local pg = p:FindFirstChild("PlayerGui")
+                if pg then NotifGui.Parent = pg end
+            end
+        end
+
+        NotifContainer = Instance.new("Frame")
+        NotifContainer.Name = "NotifContainer"
+        NotifContainer.Size = UDim2.new(0, 340, 1, -10)
+        NotifContainer.Position = UDim2.new(1, -350, 0, 0)
+        NotifContainer.BackgroundTransparency = 1
+        NotifContainer.BorderSizePixel = 0
+        NotifContainer.Parent = NotifGui
+        NotifContainer.ClipsDescendants = true
+
+        local layout = Instance.new("UIListLayout")
+        layout.Padding = UDim.new(0, 6)
+        layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+        layout.SortOrder = Enum.SortOrder.LayoutOrder
+        layout.Parent = NotifContainer
+    end
+
+    local toast = Instance.new("Frame")
+    toast.Size = UDim2.new(1, 0, 0, 0)
+    toast.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+    toast.BackgroundTransparency = 0.08
+    toast.BorderSizePixel = 0
+    toast.ClipsDescendants = true
+    toast.Parent = NotifContainer
+
+    local uc = Instance.new("UICorner")
+    uc.CornerRadius = UDim.new(0, 8)
+    uc.Parent = toast
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(50, 50, 70)
+    stroke.Thickness = 1
+    stroke.Transparency = 0.4
+    stroke.Parent = toast
+
+    local colorStrip = Instance.new("Frame")
+    colorStrip.Size = UDim2.new(0, 4, 1, 0)
+    colorStrip.BackgroundColor3 = col
+    colorStrip.BorderSizePixel = 0
+    colorStrip.Parent = toast
+    Instance.new("UICorner", colorStrip).CornerRadius = UDim.new(0, 4)
+
+    local iconLabel = Instance.new("TextLabel")
+    iconLabel.Size = UDim2.new(0, 28, 1, 0)
+    iconLabel.Position = UDim2.new(0, 8, 0, 0)
+    iconLabel.BackgroundTransparency = 1
+    iconLabel.Text = icon
+    iconLabel.TextColor3 = col
+    iconLabel.Font = Enum.Font.GothamBold
+    iconLabel.TextSize = 16
+    iconLabel.Parent = toast
+
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Size = UDim2.new(1, -90, 0, 18)
+    titleLabel.Position = UDim2.new(0, 40, 0, 6)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Text = title
+    titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleLabel.Font = Enum.Font.GothamBold
+    titleLabel.TextSize = 13
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    titleLabel.Parent = toast
+
+    local descLabel = Instance.new("TextLabel")
+    descLabel.Size = UDim2.new(1, -90, 0, 16)
+    descLabel.Position = UDim2.new(0, 40, 0, 24)
+    descLabel.BackgroundTransparency = 1
+    descLabel.Text = desc or ""
+    descLabel.TextColor3 = Color3.fromRGB(160, 160, 180)
+    descLabel.Font = Enum.Font.Gotham
+    descLabel.TextSize = 12
+    descLabel.TextXAlignment = Enum.TextXAlignment.Left
+    descLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    descLabel.Parent = toast
+
+    local xBtn = Instance.new("TextButton")
+    xBtn.Size = UDim2.new(0, 20, 0, 20)
+    xBtn.Position = UDim2.new(1, -26, 0, 6)
+    xBtn.BackgroundTransparency = 1
+    xBtn.Text = "✕"
+    xBtn.TextColor3 = Color3.fromRGB(100, 100, 120)
+    xBtn.Font = Enum.Font.Gotham
+    xBtn.TextSize = 14
+    xBtn.Parent = toast
+    xBtn.MouseButton1Click:Connect(function()
+        Tween(toast, {Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1}, 0.2)
+        for _, v in pairs(toast:GetChildren()) do
+            pcall(function() Tween(v, {BackgroundTransparency = 1}, 0.15) end)
+            pcall(function() Tween(v, {TextTransparency = 1}, 0.15) end)
+        end
+        task.wait(0.2)
+        toast:Destroy()
+        NotifActive = math.max(0, NotifActive - 1)
+        ProcessNotifQueue()
+    end)
+
+    toast.Size = UDim2.new(1, 0, 0, 0)
+    toast.BackgroundTransparency = 1
+    toast.Parent = NotifContainer
+    Tween(toast, {Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 0.08}, 0.25, Enum.EasingStyle.Quint)
+    toast.Position = UDim2.new(0, 60, 0, 0)
+    Tween(toast, {Position = UDim2.new(0, 0, 0, 0)}, 0.3, Enum.EasingStyle.Quint)
+    task.wait(0.05)
+    Tween(colorStrip, {Size = UDim2.new(0, 4, 1, 0)}, 0.3)
+
+    NotifActive = NotifActive + 1
+
+    task.delay(duration, function()
+        if toast and toast.Parent then
+            Tween(toast, {Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1}, 0.2)
+            for _, v in pairs(toast:GetChildren()) do
+                pcall(function() Tween(v, {BackgroundTransparency = 1}, 0.15) end)
+                pcall(function() Tween(v, {TextTransparency = 1}, 0.15) end)
+            end
+            task.wait(0.2)
+            toast:Destroy()
+            NotifActive = math.max(0, NotifActive - 1)
+            ProcessNotifQueue()
+        end
+    end)
+end
+
+local function ProcessNotifQueue()
+    while #NotifQueue > 0 and NotifActive < NotifMaxVisible do
+        local n = table.remove(NotifQueue, 1)
+        Notify(n.ntype, n.title, n.desc, n.duration)
+    end
+end
+
+--- Hook: player join/leave
+local NotifPlayerConns = {}
+local function SetupPlayerNotifs()
+    local function onJoin(player)
+        if player ~= game.Players.LocalPlayer then
+            Notify("success", "Joueur rejoint", player.Name)
+        end
+    end
+    local function onLeave(player)
+        if player ~= game.Players.LocalPlayer then
+            Notify("warning", "Joueur quitte", player.Name)
+        end
+    end
+    table.insert(NotifPlayerConns, game.Players.PlayerAdded:Connect(onJoin))
+    table.insert(NotifPlayerConns, game.Players.PlayerRemoving:Connect(onLeave))
+end
+SetupPlayerNotifs()
+
+--- Patch AddTicket to notify
+local OrigAddTicket = AddTicket
+AddTicket = function(playerName, reason)
+    OrigAddTicket(playerName, reason)
+    Notify("ticket", "Nouveau ticket", playerName .. " : " .. reason)
+end
+
 --- Auto cleanup on GUI close
 spawn(function()
     wait(0.5)
@@ -735,6 +922,13 @@ spawn(function()
                 for _, c in pairs(TicketDetailConns) do
                     pcall(function() c:Disconnect() end)
                 end
+                for _, c in pairs(NotifPlayerConns) do
+                    pcall(function() c:Disconnect() end)
+                end
+                NotifPlayerConns = {}
+                if NotifGui then pcall(function() NotifGui:Destroy() end) NotifGui = nil end
+                NotifContainer = nil
+                NotifQueue = {}
                 FullCleanup()
             end)
             break
