@@ -1,57 +1,392 @@
 local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
-
-local function Tween(obj, props, duration, style, dir)
-    local info = TweenInfo.new(duration or 0.25, style or Enum.EasingStyle.Quart, dir or Enum.EasingDirection.Out)
-    local t = TweenService:Create(obj, info, props)
-    t:Play()
-    return t
-end
-
-local function HoverEffect(btn, hoverColor, normalColor)
-    btn.MouseEnter:Connect(function()
-        Tween(btn, {BackgroundColor3 = hoverColor}, 0.15)
-    end)
-    btn.MouseLeave:Connect(function()
-        Tween(btn, {BackgroundColor3 = normalColor}, 0.15)
-    end)
-end
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
 
 --- Orion UI
 local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/jensonhirst/Orion/main/source"))()
 local Window = OrionLib:MakeWindow({
-    Name = "EH Tools",
-    ConfigFolder = "EH_Tools",
+    Name = "EH Tools - Prison Life",
+    ConfigFolder = "EH_PrisonLife",
     SaveConfig = true,
     IntroEnabled = true,
-    IntroText = "EH Tools",
+    IntroText = "EH Prison Life",
     HidePremium = true
 })
 
 --- Cleanup system
 local AllConns = {}
-local AllDrawings = {}
 
 local function AddConn(c)
     table.insert(AllConns, c)
     return c
 end
 
-local function AddDrawing(d)
-    table.insert(AllDrawings, d)
-    return d
+--- Utility
+local function GetCharacter()
+    return LocalPlayer.Character
 end
 
-local function FullCleanup()
-    for _, c in pairs(AllConns) do
-        pcall(function() c:Disconnect() end)
-    end
-    AllConns = {}
-    for _, d in pairs(AllDrawings) do
-        pcall(function() d:Remove() end)
-    end
-    AllDrawings = {}
+local function GetHRP()
+    local char = GetCharacter()
+    return char and char:FindFirstChild("HumanoidRootPart")
 end
+
+local function GetHumanoid()
+    local char = GetCharacter()
+    return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+--- Prison Life Tab
+local PLTab = Window:MakeTab({Name = "Prison Life", Icon = "rbxassetid://4483345998"})
+
+--- Teleport Locations (Prison Life map)
+local TeleportLocations = {
+    {Name = "Yard", CFrame = CFrame.new(887, -22, 1564)},
+    {Name = "Prison Cell", CFrame = CFrame.new(918, -22, 1588)},
+    {Name = "Police Station", CFrame = CFrame.new(769, -22, 1512)},
+    {Name = "Sewer", CFrame = CFrame.new(875, -44, 1650)},
+    {Name = "Roof", CFrame = CFrame.new(918, 8, 1588)},
+    {Name = "Outside Gate", CFrame = CFrame.new(875, -22, 1480)},
+    {Name = "Criminal Base", CFrame = CFrame.new(-923, 95, 2128)},
+    {Name = "Gun Shop", CFrame = CFrame.new(-932, 95, 2128)},
+    {Name = "Gas Station", CFrame = CFrame.new(638, 20, 2478)},
+    {Name = "Airport", CFrame = CFrame.new(-1470, 20, -500)},
+    {Name = "School", CFrame = CFrame.new(1220, -22, 1540)},
+    {Name = "Cafeteria", CFrame = CFrame.new(918, -22, 1560)},
+}
+
+local SelectedTeleport = "Yard"
+
+PLTab:AddDropdown({
+    Name = "Lieu de TP",
+    Options = (function()
+        local names = {}
+        for _, loc in pairs(TeleportLocations) do
+            table.insert(names, loc.Name)
+        end
+        return names
+    end)(),
+    Default = "Yard",
+    Callback = function(value)
+        SelectedTeleport = value
+    end
+})
+
+PLTab:AddButton({
+    Name = "Teleporter",
+    Callback = function()
+        local hrp = GetHRP()
+        if not hrp then return end
+        for _, loc in pairs(TeleportLocations) do
+            if loc.Name == SelectedTeleport then
+                hrp.CFrame = loc.CFrame
+                OrionLib:MakeNotification({
+                    Name = "Teleport",
+                    Content = "Teleporté vers " .. loc.Name,
+                    Time = 3
+                })
+                break
+            end
+        end
+    end
+})
+
+PLTab:AddButton({
+    Name = "TP vers joueur",
+    Callback = function()
+        OrionLib:MakeNotification({
+            Name = "Info",
+            Content = "Utilise /goto [nom] dans le chat",
+            Time = 5
+        })
+    end
+})
+
+--- Weapons
+PLTab:AddSection({Name = "Armes"})
+
+PLTab:AddButton({
+    Name = "Grab All Guns",
+    Callback = function()
+        pcall(function()
+            local char = GetCharacter()
+            if not char then return end
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if not hrp then return end
+
+            local gunNames = {"Remington 870", "M4A1", "AK-47", "M9", "RPG"}
+            local found = 0
+
+            for _, obj in pairs(Workspace:GetDescendants()) do
+                if obj:IsA("Tool") then
+                    for _, gun in pairs(gunNames) do
+                        if obj.Name == gun then
+                            hrp.CFrame = obj.Handle.CFrame
+                            task.wait(0.3)
+                            firetouchinterest(hrp, obj.Handle, 0)
+                            task.wait(0.1)
+                            firetouchinterest(hrp, obj.Handle, 1)
+                            found = found + 1
+                        end
+                    end
+                end
+            end
+
+            OrionLib:MakeNotification({
+                Name = "Armes",
+                Content = found .. " armes récupérées",
+                Time = 3
+            })
+        end)
+    end
+})
+
+PLTab:AddButton({
+    Name = "Grab Shotgun",
+    Callback = function()
+        pcall(function()
+            local hrp = GetHRP()
+            if not hrp then return end
+            for _, obj in pairs(Workspace:GetDescendants()) do
+                if obj:IsA("Tool") and obj.Name == "Remington 870" then
+                    hrp.CFrame = obj.Handle.CFrame
+                    task.wait(0.3)
+                    firetouchinterest(hrp, obj.Handle, 0)
+                    task.wait(0.1)
+                    firetouchinterest(hrp, obj.Handle, 1)
+                    break
+                end
+            end
+        end)
+    end
+})
+
+PLTab:AddButton({
+    Name = "Grab AK-47",
+    Callback = function()
+        pcall(function()
+            local hrp = GetHRP()
+            if not hrp then return end
+            for _, obj in pairs(Workspace:GetDescendants()) do
+                if obj:IsA("Tool") and obj.Name == "AK-47" then
+                    hrp.CFrame = obj.Handle.CFrame
+                    task.wait(0.3)
+                    firetouchinterest(hrp, obj.Handle, 0)
+                    task.wait(0.1)
+                    firetouchinterest(hrp, obj.Handle, 1)
+                    break
+                end
+            end
+        end)
+    end
+})
+
+PLTab:AddButton({
+    Name = "Grab M4A1",
+    Callback = function()
+        pcall(function()
+            local hrp = GetHRP()
+            if not hrp then return end
+            for _, obj in pairs(Workspace:GetDescendants()) do
+                if obj:IsA("Tool") and obj.Name == "M4A1" then
+                    hrp.CFrame = obj.Handle.CFrame
+                    task.wait(0.3)
+                    firetouchinterest(hrp, obj.Handle, 0)
+                    task.wait(0.1)
+                    firetouchinterest(hrp, obj.Handle, 1)
+                    break
+                end
+            end
+        end)
+    end
+})
+
+PLTab:AddButton({
+    Name = "Grab Pistol (M9)",
+    Callback = function()
+        pcall(function()
+            local hrp = GetHRP()
+            if not hrp then return end
+            for _, obj in pairs(Workspace:GetDescendants()) do
+                if obj:IsA("Tool") and obj.Name == "M9" then
+                    hrp.CFrame = obj.Handle.CFrame
+                    task.wait(0.3)
+                    firetouchinterest(hrp, obj.Handle, 0)
+                    task.wait(0.1)
+                    firetouchinterest(hrp, obj.Handle, 1)
+                    break
+                end
+            end
+        end)
+    end
+})
+
+--- Combat
+PLTab:AddSection({Name = "Combat"})
+
+local KillAuraEnabled = false
+local KillAuraConn = nil
+
+PLTab:AddToggle({
+    Name = "Kill Aura",
+    Default = false,
+    Flag = "KillAura",
+    Save = true,
+    Callback = function(state)
+        KillAuraEnabled = state
+        if state then
+            KillAuraConn = AddConn(RunService.Heartbeat:Connect(function()
+                if not KillAuraEnabled then return end
+                pcall(function()
+                    local hrp = GetHRP()
+                    if not hrp then return end
+                    local tool = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
+                    if not tool then return end
+                    for _, player in pairs(Players:GetPlayers()) do
+                        if player ~= LocalPlayer and player.Character then
+                            local targetHRP = player.Character:FindFirstChild("HumanoidRootPart")
+                            local targetHum = player.Character:FindFirstChildOfClass("Humanoid")
+                            if targetHRP and targetHum and targetHum.Health > 0 then
+                                local dist = (hrp.Position - targetHRP.Position).Magnitude
+                                if dist < 15 then
+                                    tool:Activate()
+                                end
+                            end
+                        end
+                    end
+                end)
+            end))
+        else
+            if KillAuraConn then KillAuraConn:Disconnect() KillAuraConn = nil end
+        end
+    end
+})
+
+local AutoArrestEnabled = false
+local AutoArrestConn = nil
+
+PLTab:AddToggle({
+    Name = "Auto Arrest",
+    Default = false,
+    Flag = "AutoArrest",
+    Save = true,
+    Callback = function(state)
+        AutoArrestEnabled = state
+        if state then
+            AutoArrestConn = AddConn(RunService.Heartbeat:Connect(function()
+                if not AutoArrestEnabled then return end
+                pcall(function()
+                    local char = GetCharacter()
+                    if not char then return end
+                    local hrp = char:FindFirstChild("HumanoidRootPart")
+                    if not hrp then return end
+                    local tool = char:FindFirstChildOfClass("Tool")
+                    if not tool or tool.Name ~= "Handcuffs" then return end
+                    for _, player in pairs(Players:GetPlayers()) do
+                        if player ~= LocalPlayer and player.Character then
+                            local targetHRP = player.Character:FindFirstChild("HumanoidRootPart")
+                            local targetHum = player.Character:FindFirstChildOfClass("Humanoid")
+                            if targetHRP and targetHum and targetHum.Health > 0 then
+                                local dist = (hrp.Position - targetHRP.Position).Magnitude
+                                if dist < 8 then
+                                    tool:Activate()
+                                end
+                            end
+                        end
+                    end
+                end)
+            end))
+        else
+            if AutoArrestConn then AutoArrestConn:Disconnect() AutoArrestConn = nil end
+        end
+    end
+})
+
+PLTab:AddSection({Name = "Équipe"})
+
+PLTab:AddButton({
+    Name = "Rejoindre Prisonniers",
+    Callback = function()
+        pcall(function()
+            local team = Workspace:FindFirstChild("Prisoners")
+            if team then
+                LocalPlayer.Team = team
+                OrionLib:MakeNotification({Name = "Équipe", Content = "Prisonniers", Time = 3})
+            end
+        end)
+    end
+})
+
+PLTab:AddButton({
+    Name = "Rejoindre Police",
+    Callback = function()
+        pcall(function()
+            local team = Workspace:FindFirstChild("Guards")
+            if team then
+                LocalPlayer.Team = team
+                OrionLib:MakeNotification({Name = "Équipe", Content = "Police", Time = 3})
+            end
+        end)
+    end
+})
+
+PLTab:AddButton({
+    Name = "Rejoindre Criminels",
+    Callback = function()
+        pcall(function()
+            local team = Workspace:FindFirstChild("Criminals")
+            if team then
+                LocalPlayer.Team = team
+                OrionLib:MakeNotification({Name = "Équipe", Content = "Criminels", Time = 3})
+            end
+        end)
+    end
+})
+
+PLTab:AddSection({Name = "Divers"})
+
+PLTab:AddToggle({
+    Name = "God Mode",
+    Default = false,
+    Flag = "GodMode",
+    Save = true,
+    Callback = function(state)
+        pcall(function()
+            local hum = GetHumanoid()
+            if hum then
+                if state then
+                    hum.MaxHealth = math.huge
+                    hum.Health = math.huge
+                else
+                    hum.MaxHealth = 100
+                    hum.Health = 100
+                end
+            end
+        end)
+    end
+})
+
+PLTab:AddToggle({
+    Name = "Anti-AFK",
+    Default = true,
+    Flag = "AntiAFK",
+    Save = true,
+    Callback = function(state)
+        if state then
+            pcall(function()
+                VirtualUser = game:GetService("VirtualUser")
+                LocalPlayer.Idled:Connect(function()
+                    VirtualUser:Button2Down(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
+                    task.wait(0.1)
+                    VirtualUser:Button2Up(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
+                end)
+            end)
+        end
+    end
+})
 
 --- ESP Tab
 local ESPtab = Window:MakeTab({Name = "ESP", Icon = "rbxassetid://4483345998"})
@@ -73,38 +408,43 @@ local function ClearESP()
 end
 
 local function CreateESP(player)
-    local box = AddDrawing(Drawing.new("Square"))
+    local box = Drawing.new("Square")
     box.Color = Color3.fromRGB(100, 120, 255)
     box.Filled = false
     box.Transparency = 0
     box.Visible = false
+    table.insert(AllConns, box)
 
-    local text = AddDrawing(Drawing.new("Text"))
+    local text = Drawing.new("Text")
     text.Color = Color3.fromRGB(255, 255, 255)
     text.Size = 13
     text.Center = true
     text.Outline = true
     text.OutlineColor = Color3.fromRGB(0, 0, 0)
     text.Visible = false
+    table.insert(AllConns, text)
 
-    local distText = AddDrawing(Drawing.new("Text"))
+    local distText = Drawing.new("Text")
     distText.Color = Color3.fromRGB(140, 160, 255)
     distText.Size = 11
     distText.Center = true
     distText.Outline = true
     distText.Visible = false
+    table.insert(AllConns, distText)
 
-    local healthBg = AddDrawing(Drawing.new("Square"))
+    local healthBg = Drawing.new("Square")
     healthBg.Color = Color3.fromRGB(30, 30, 30)
     healthBg.Filled = true
     healthBg.Transparency = 0
     healthBg.Visible = false
+    table.insert(AllConns, healthBg)
 
-    local healthBar = AddDrawing(Drawing.new("Square"))
+    local healthBar = Drawing.new("Square")
     healthBar.Color = Color3.fromRGB(60, 200, 60)
     healthBar.Filled = true
     healthBar.Transparency = 0
     healthBar.Visible = false
+    table.insert(AllConns, healthBar)
 
     ESPobjects[player] = {Box = box, Text = text, Distance = distText, HealthBar = healthBar, HealthBg = healthBg}
 end
@@ -176,7 +516,7 @@ local function SafeUpdateESP()
     if not ok then warn("ESP error:", err) end
 end
 
-local ESPtoggleObj = ESPtab:AddToggle({
+ESPtab:AddToggle({
     Name = "Player ESP",
     Default = false,
     Flag = "ESPEnabled",
@@ -185,17 +525,17 @@ local ESPtoggleObj = ESPtab:AddToggle({
         ESPtoggled = state
         if state then
             ClearESP()
-            for _, player in pairs(game.Players:GetPlayers()) do
-                if player ~= game.Players.LocalPlayer then
+            for _, player in pairs(Players:GetPlayers()) do
+                if player ~= LocalPlayer then
                     CreateESP(player)
                 end
             end
-            PlayerAddedConn = AddConn(game.Players.PlayerAdded:Connect(function(player)
+            PlayerAddedConn = AddConn(Players.PlayerAdded:Connect(function(player)
                 if ESPtoggled then
                     CreateESP(player)
                 end
             end))
-            ESPloop = AddConn(game:GetService("RunService").RenderStepped:Connect(SafeUpdateESP))
+            ESPloop = AddConn(RunService.RenderStepped:Connect(SafeUpdateESP))
         else
             if ESPloop then ESPloop:Disconnect() end
             if PlayerAddedConn then PlayerAddedConn:Disconnect() end
@@ -204,70 +544,27 @@ local ESPtoggleObj = ESPtab:AddToggle({
     end
 })
 
---- Chams (Highlight à travers les murs)
-local ChamsEnabled = false
-local ChamsHighlight = {}
-
-local function ClearChams()
-    for _, hl in pairs(ChamsHighlight or {}) do
-        pcall(function() hl:Destroy() end)
-    end
-    ChamsHighlight = {}
-end
-
-local function CreateChams(player)
-    if player.Character then
-        local hl = Instance.new("Highlight")
-        hl.Name = "EHChams"
-        hl.Adornee = player.Character
-        hl.FillColor = Color3.fromRGB(100, 120, 255)
-        hl.FillTransparency = 0.4
-        hl.OutlineColor = Color3.fromRGB(60, 80, 220)
-        hl.OutlineTransparency = 0
-        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-        hl.Parent = player.Character
-        ChamsHighlight[player] = hl
-    end
-end
-
-local function RefreshChams()
-    ClearChams()
-    if not ChamsEnabled then return end
-    ChamsHighlight = {}
-    for _, player in pairs(game.Players:GetPlayers()) do
-        if player ~= game.Players.LocalPlayer then
-            CreateChams(player)
-        end
-    end
-end
-
-local ChamsPlayerAddedConn = AddConn(game.Players.PlayerAdded:Connect(function(player)
-    if player ~= game.Players.LocalPlayer then
-        local conn = AddConn(player.CharacterAdded:Connect(function()
-            if ChamsEnabled then
-                task.wait(0.5)
-                CreateChams(player)
-            end
-        end))
-    end
-end))
-
 ESPtab:AddToggle({
-    Name = "Chams (Wallhack)",
-    Default = false,
-    Flag = "ChamsEnabled",
+    Name = "ESP Team Color",
+    Default = true,
+    Flag = "ESPTeamColor",
     Save = true,
     Callback = function(state)
-        ChamsEnabled = state
         if state then
-            RefreshChams()
+            for player, objects in pairs(ESPobjects) do
+                if player.Team then
+                    objects.Box.Color = player.Team.TeamColor.Color
+                end
+            end
         else
-            ClearChams()
+            for _, objects in pairs(ESPobjects) do
+                objects.Box.Color = Color3.fromRGB(100, 120, 255)
+            end
         end
     end
 })
 
---- Combat tab
+--- Combat Tab (Aimbot)
 local CombatTab = Window:MakeTab({Name = "Combat", Icon = "rbxassetid://4483345998"})
 
 local AimbotEnabled = false
@@ -277,10 +574,10 @@ local AimFOV = 200
 local function GetTarget()
     local cam = workspace.CurrentCamera
     if not cam then return end
-    local center = cam.ViewportSize and Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2) or Vector2.new(0, 0)
+    local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
     local best, bestDist = nil, math.huge
-    for _, player in pairs(game.Players:GetPlayers()) do
-        if player ~= game.Players.LocalPlayer and player.Character then
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
             local hrp = player.Character:FindFirstChild("HumanoidRootPart")
             if hrp then
                 local pos = cam:WorldToViewportPoint(hrp.Position)
@@ -300,7 +597,7 @@ local function AimAt(player)
     if not head and not hrp then return end
     local part = head or hrp
     local pos = workspace.CurrentCamera:WorldToViewportPoint(part.Position)
-    local mouse = game.Players.LocalPlayer:GetMouse()
+    local mouse = LocalPlayer:GetMouse()
     if not mouse then return end
     local dx, dy = pos.X - mouse.X, pos.Y - mouse.Y
     local ok = pcall(function() mousemoverel(dx * 0.6, dy * 0.6) end)
@@ -312,7 +609,7 @@ end
 local function ToggleAimbot(state)
     AimbotEnabled = state
     if state then
-        AimbotConn = AddConn(game:GetService("RunService").Heartbeat:Connect(function()
+        AimbotConn = AddConn(RunService.Heartbeat:Connect(function()
             if not AimbotEnabled then return end
             local target = GetTarget()
             if target then AimAt(target) end
@@ -346,7 +643,7 @@ CombatTab:AddSlider({
     end
 })
 
---- Mouvement tab
+--- Mouvement Tab
 local MoveTab = Window:MakeTab({Name = "Mouvement", Icon = "rbxassetid://4483345998"})
 
 --- Fly
@@ -356,25 +653,20 @@ local FlyConn = nil
 local function StopFly()
     FlyEnabled = false
     if FlyConn then FlyConn:Disconnect() FlyConn = nil end
-    local player = game.Players.LocalPlayer
-    if player and player.Character then
-        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            for _, v in pairs(hrp:GetChildren()) do
-                if v:IsA("BodyVelocity") or v:IsA("BodyGyro") then v:Destroy() end
-            end
+    local hrp = GetHRP()
+    if hrp then
+        for _, v in pairs(hrp:GetChildren()) do
+            if v:IsA("BodyVelocity") or v:IsA("BodyGyro") then v:Destroy() end
         end
-        local hum = player.Character:FindFirstChildOfClass("Humanoid")
-        if hum then hum.PlatformStand = false end
     end
+    local hum = GetHumanoid()
+    if hum then hum.PlatformStand = false end
 end
 
 local function StartFly()
     StopFly()
-    local player = game.Players.LocalPlayer
-    if not player.Character then return end
-    local hrp = player.Character:FindFirstChild("HumanoidRootPart")
-    local hum = player.Character:FindFirstChildOfClass("Humanoid")
+    local hrp = GetHRP()
+    local hum = GetHumanoid()
     if not hrp or not hum then return end
     FlyEnabled = true
     hum.PlatformStand = true
@@ -386,7 +678,7 @@ local function StartFly()
     bg.MaxTorque = Vector3.new(10000, 10000, 10000)
     bg.Parent = hrp
     local cam = workspace.CurrentCamera
-    FlyConn = AddConn(game:GetService("RunService").RenderStepped:Connect(function()
+    FlyConn = AddConn(RunService.RenderStepped:Connect(function()
         if not FlyEnabled or not hrp or not hrp.Parent then StopFly() return end
         local move = Vector3.new(0, 0, 0)
         if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + cam.CFrame.LookVector end
@@ -422,16 +714,16 @@ end
 
 local function ToggleNoclip(state)
     NoclipEnabled = state
-    local player = game.Players.LocalPlayer
-    if not player.Character then return end
+    local char = GetCharacter()
+    if not char then return end
     if state then
-        ApplyNoclip(player.Character, true)
-        NoclipConn = AddConn(player.Character.DescendantAdded:Connect(function(desc)
+        ApplyNoclip(char, true)
+        NoclipConn = AddConn(char.DescendantAdded:Connect(function(desc)
             if desc:IsA("BasePart") and NoclipEnabled then desc.CanCollide = false end
         end))
     else
         if NoclipConn then NoclipConn:Disconnect() NoclipConn = nil end
-        ApplyNoclip(player.Character, false)
+        ApplyNoclip(char, false)
     end
 end
 
@@ -452,17 +744,13 @@ local InfJumpConn = nil
 local function ToggleInfJump(state)
     InfJumpEnabled = state
     if state then
-        local UIS = game:GetService("UserInputService")
         InfJumpConn = AddConn(UIS.JumpRequest:Connect(function()
             if not InfJumpEnabled then return end
-            local player = game.Players.LocalPlayer
-            if player and player.Character then
-                local hum = player.Character:FindFirstChildOfClass("Humanoid")
-                if hum then
-                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
-                    task.wait(0.05)
-                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
-                end
+            local hum = GetHumanoid()
+            if hum then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+                task.wait(0.05)
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
             end
         end))
     else
@@ -480,7 +768,7 @@ MoveTab:AddToggle({
     end
 })
 
---- Speed (Walkspeed)
+--- Speed
 local SpeedEnabled = false
 local SpeedValue = 50
 local SpeedOrig = 16
@@ -499,8 +787,8 @@ end
 
 local function ToggleSpeed(state)
     SpeedEnabled = state
-    local player = game.Players.LocalPlayer
-    if player and player.Character then ApplySpeed(player.Character, state) end
+    local char = GetCharacter()
+    if char then ApplySpeed(char, state) end
 end
 
 MoveTab:AddToggle({
@@ -513,64 +801,55 @@ MoveTab:AddToggle({
     end
 })
 
---- Reconnect les toggles movement au respawn
-local MoveCharConn = AddConn(game.Players.LocalPlayer.CharacterAdded:Connect(function(char)
-    task.wait(0.5)
-    if SpeedEnabled then ApplySpeed(char, true) end
-    if NoclipEnabled then ApplyNoclip(char, true) end
-end))
-
---- Hook: player join/leave
-local NotifPlayerConns = {}
-local function SetupPlayerNotifs()
-    local function onJoin(player)
-        if player ~= game.Players.LocalPlayer then
-            OrionLib:MakeNotification({
-                Name = "Joueur rejoint",
-                Content = player.Name,
-                Time = 5
-            })
+MoveTab:AddSlider({
+    Name = "Vitesse",
+    Min = 16,
+    Max = 200,
+    Default = 50,
+    Color = Color3.fromRGB(9, 149, 98),
+    Flag = "SpeedValue",
+    Save = true,
+    ValueName = "walkspeed",
+    Callback = function(val)
+        SpeedValue = val
+        if SpeedEnabled then
+            local hum = GetHumanoid()
+            if hum then hum.WalkSpeed = val end
         end
-    end
-    local function onLeave(player)
-        if player ~= game.Players.LocalPlayer then
-            OrionLib:MakeNotification({
-                Name = "Joueur quitte",
-                Content = player.Name,
-                Time = 5
-            })
-        end
-    end
-    table.insert(NotifPlayerConns, game.Players.PlayerAdded:Connect(onJoin))
-    table.insert(NotifPlayerConns, game.Players.PlayerRemoving:Connect(onLeave))
-end
-SetupPlayerNotifs()
-
---- Paramètres tab
-local SettingsTab = Window:MakeTab({Name = "Paramètres", Icon = "rbxassetid://4483345998"})
-
-SettingsTab:AddButton({
-    Name = "Tester notification",
-    Callback = function()
-        OrionLib:MakeNotification({
-            Name = "Test notification",
-            Content = "Ceci est une notification de test",
-            Time = 5
-        })
-        task.wait(1)
-        OrionLib:MakeNotification({
-            Name = "Succès",
-            Content = "Opération réussie",
-            Time = 5
-        })
-        task.wait(1)
-        OrionLib:MakeNotification({
-            Name = "Attention",
-            Content = "Ceci est un avertissement",
-            Time = 5
-        })
     end
 })
 
---- Init Orion (load config)
+--- Reconnect au respawn
+local MoveCharConn = AddConn(LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(0.5)
+    if SpeedEnabled then ApplySpeed(char, true) end
+    if NoclipEnabled then ToggleNoclip(true) end
+    if FlyEnabled then StartFly() end
+end))
+
+--- Notifications join/leave
+local NotifPlayerConns = {}
+local function SetupPlayerNotifs()
+    local function onJoin(player)
+        if player ~= LocalPlayer then
+            OrionLib:MakeNotification({Name = "Joueur rejoint", Content = player.Name, Time = 5})
+        end
+    end
+    local function onLeave(player)
+        if player ~= LocalPlayer then
+            OrionLib:MakeNotification({Name = "Joueur quitte", Content = player.Name, Time = 5})
+        end
+    end
+    table.insert(NotifPlayerConns, Players.PlayerAdded:Connect(onJoin))
+    table.insert(NotifPlayerConns, Players.PlayerRemoving:Connect(onLeave))
+end
+SetupPlayerNotifs()
+
+--- Init
 OrionLib:Init()
+
+OrionLib:MakeNotification({
+    Name = "EH Prison Life",
+    Content = "Script chargé ! Bonne chance en prison.",
+    Time = 5
+})
