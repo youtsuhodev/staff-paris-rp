@@ -17,32 +17,16 @@ local function HoverEffect(btn, hoverColor, normalColor)
     end)
 end
 
-
-
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
-local Window = Library.CreateLib("EH Tools", "Midnight")
-
---- Configuration persistante
-local ConfigFile = "EH_Tools.json"
-local Config = {}
-
-local function SaveConfig()
-    pcall(function()
-        writefile(ConfigFile, game:GetService("HttpService"):JSONEncode(Config))
-    end)
-end
-
-local function LoadConfig()
-    local ok = pcall(function()
-        local data = readfile(ConfigFile)
-        if data then Config = game:GetService("HttpService"):JSONDecode(data) end
-    end)
-    if not ok then Config = {} end
-    if Config.esp == nil then Config.esp = false end
-
-end
-
-LoadConfig()
+--- Orion UI
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/jensonhirst/Orion/main/source"))()
+local Window = OrionLib:MakeWindow({
+    Name = "EH Tools",
+    ConfigFolder = "EH_Tools",
+    SaveConfig = true,
+    IntroEnabled = true,
+    IntroText = "EH Tools",
+    HidePremium = true
+})
 
 --- Cleanup system
 local AllConns = {}
@@ -69,10 +53,8 @@ local function FullCleanup()
     AllDrawings = {}
 end
 
----ESP
-
-local ESPtab = Window:NewTab("ESP")
-local ESPsection = ESPtab:NewSection("Player ESP")
+--- ESP Tab
+local ESPtab = Window:MakeTab({Name = "ESP", Icon = "rbxassetid://4483345998"})
 
 local ESPtoggled = false
 local ESPobjects = {}
@@ -194,33 +176,37 @@ local function SafeUpdateESP()
     if not ok then warn("ESP error:", err) end
 end
 
-local ESPtoggleObj = ESPsection:NewToggle("ESP", "Toggle Player ESP", function(state)
-    ESPtoggled = state
-    Config.esp = state
-    SaveConfig()
-    if state then
-        ClearESP()
-        for _, player in pairs(game.Players:GetPlayers()) do
-            if player ~= game.Players.LocalPlayer then
-                CreateESP(player)
+local ESPtoggleObj = ESPtab:AddToggle({
+    Name = "Player ESP",
+    Default = false,
+    Flag = "ESPEnabled",
+    Save = true,
+    Callback = function(state)
+        ESPtoggled = state
+        if state then
+            ClearESP()
+            for _, player in pairs(game.Players:GetPlayers()) do
+                if player ~= game.Players.LocalPlayer then
+                    CreateESP(player)
+                end
             end
+            PlayerAddedConn = AddConn(game.Players.PlayerAdded:Connect(function(player)
+                if ESPtoggled then
+                    CreateESP(player)
+                end
+            end))
+            ESPloop = AddConn(game:GetService("RunService").RenderStepped:Connect(SafeUpdateESP))
+        else
+            if ESPloop then ESPloop:Disconnect() end
+            if PlayerAddedConn then PlayerAddedConn:Disconnect() end
+            ClearESP()
         end
-        PlayerAddedConn = AddConn(game.Players.PlayerAdded:Connect(function(player)
-            if ESPtoggled then
-                CreateESP(player)
-            end
-        end))
-        ESPloop = AddConn(game:GetService("RunService").RenderStepped:Connect(SafeUpdateESP))
-    else
-        if ESPloop then ESPloop:Disconnect() end
-        if PlayerAddedConn then PlayerAddedConn:Disconnect() end
-        ClearESP()
     end
-end)
+})
 
 --- Chams (Highlight à travers les murs)
 local ChamsEnabled = false
-local ChamsHighlight = nil
+local ChamsHighlight = {}
 
 local function ClearChams()
     for _, hl in pairs(ChamsHighlight or {}) do
@@ -266,18 +252,23 @@ local ChamsPlayerAddedConn = AddConn(game.Players.PlayerAdded:Connect(function(p
     end
 end))
 
-local ChamsToggleObj = ESPsection:NewToggle("Chams (Wallhack)", "Rendre les joueurs visibles a travers les murs", function(state)
-    ChamsEnabled = state
-    if state then
-        RefreshChams()
-    else
-        ClearChams()
+ESPtab:AddToggle({
+    Name = "Chams (Wallhack)",
+    Default = false,
+    Flag = "ChamsEnabled",
+    Save = true,
+    Callback = function(state)
+        ChamsEnabled = state
+        if state then
+            RefreshChams()
+        else
+            ClearChams()
+        end
     end
-end)
+})
 
 --- Combat tab
-local CombatTab = Window:NewTab("Combat")
-local CombatSection = CombatTab:NewSection("Aimbot")
+local CombatTab = Window:MakeTab({Name = "Combat", Icon = "rbxassetid://4483345998"})
 
 local AimbotEnabled = false
 local AimbotConn = nil
@@ -331,16 +322,32 @@ local function ToggleAimbot(state)
     end
 end
 
-CombatSection:NewToggle("Aimbot", "Vise automatiquement le joueur (souris)", function(state)
-    ToggleAimbot(state)
-end)
-CombatSection:NewSlider("FOV", "Distance max de visée", 400, 50, function(val)
-    AimFOV = val
-end)
+CombatTab:AddToggle({
+    Name = "Aimbot",
+    Default = false,
+    Flag = "AimbotEnabled",
+    Save = true,
+    Callback = function(state)
+        ToggleAimbot(state)
+    end
+})
+
+CombatTab:AddSlider({
+    Name = "FOV",
+    Min = 50,
+    Max = 400,
+    Default = 200,
+    Color = Color3.fromRGB(9, 149, 98),
+    Flag = "AimFOV",
+    Save = true,
+    ValueName = "pixels",
+    Callback = function(val)
+        AimFOV = val
+    end
+})
 
 --- Mouvement tab
-local MoveTab = Window:NewTab("Mouvement")
-local MoveSection = MoveTab:NewSection("Déplacements")
+local MoveTab = Window:MakeTab({Name = "Mouvement", Icon = "rbxassetid://4483345998"})
 
 --- Fly
 local FlyEnabled = false
@@ -393,9 +400,15 @@ local function StartFly()
     end))
 end
 
-MoveSection:NewToggle("Fly", "Voler avec WASD + Espace/Shift", function(state)
-    if state then StartFly() else StopFly() end
-end)
+MoveTab:AddToggle({
+    Name = "Fly",
+    Default = false,
+    Flag = "FlyEnabled",
+    Save = true,
+    Callback = function(state)
+        if state then StartFly() else StopFly() end
+    end
+})
 
 --- Noclip
 local NoclipEnabled = false
@@ -422,9 +435,15 @@ local function ToggleNoclip(state)
     end
 end
 
-MoveSection:NewToggle("Noclip", "Traverser les murs", function(state)
-    ToggleNoclip(state)
-end)
+MoveTab:AddToggle({
+    Name = "Noclip",
+    Default = false,
+    Flag = "NoclipEnabled",
+    Save = true,
+    Callback = function(state)
+        ToggleNoclip(state)
+    end
+})
 
 --- Infinite Jump
 local InfJumpEnabled = false
@@ -451,9 +470,15 @@ local function ToggleInfJump(state)
     end
 end
 
-MoveSection:NewToggle("Saut Infini", "Sauter sans limite", function(state)
-    ToggleInfJump(state)
-end)
+MoveTab:AddToggle({
+    Name = "Saut Infini",
+    Default = false,
+    Flag = "InfJumpEnabled",
+    Save = true,
+    Callback = function(state)
+        ToggleInfJump(state)
+    end
+})
 
 --- Speed (Walkspeed)
 local SpeedEnabled = false
@@ -478,190 +503,42 @@ local function ToggleSpeed(state)
     if player and player.Character then ApplySpeed(player.Character, state) end
 end
 
-MoveSection:NewToggle("Speed", "Marcher plus vite (50)", function(state)
-    ToggleSpeed(state)
-end)
+MoveTab:AddToggle({
+    Name = "Speed",
+    Default = false,
+    Flag = "SpeedEnabled",
+    Save = true,
+    Callback = function(state)
+        ToggleSpeed(state)
+    end
+})
 
---- Notifications: reconnect les toggles movement au respawn
+--- Reconnect les toggles movement au respawn
 local MoveCharConn = AddConn(game.Players.LocalPlayer.CharacterAdded:Connect(function(char)
     task.wait(0.5)
     if SpeedEnabled then ApplySpeed(char, true) end
     if NoclipEnabled then ApplyNoclip(char, true) end
 end))
 
---- Notification system
-local NotifContainer = nil
-local NotifQueue = {}
-local NotifActive = 0
-local NotifMaxVisible = 5
-local NotifGui = nil
-
-local NotifColors = {
-    info    = { Color3.fromRGB(60, 140, 255), "i" },
-    success = { Color3.fromRGB(60, 200, 100), "✓" },
-    warning = { Color3.fromRGB(255, 180, 40),  "!" },
-    error   = { Color3.fromRGB(220, 60, 60),   "✗" },
-
-}
-
-local function Notify(ntype, title, desc, duration)
-    duration = duration or 5
-    local col, icon = unpack(NotifColors[ntype] or NotifColors.info)
-
-    if not NotifGui then
-        NotifGui = Instance.new("ScreenGui")
-        NotifGui.Name = "NotifGui"
-        NotifGui.ResetOnSpawn = false
-        NotifGui.DisplayOrder = 500
-        NotifGui.IgnoreGuiInset = true
-        local ok = pcall(function() NotifGui.Parent = game:GetService("CoreGui") end)
-        if not ok then
-            local p = game.Players.LocalPlayer
-            if p then
-                local pg = p:FindFirstChild("PlayerGui")
-                if pg then NotifGui.Parent = pg end
-            end
-        end
-
-        NotifContainer = Instance.new("Frame")
-        NotifContainer.Name = "NotifContainer"
-        NotifContainer.Size = UDim2.new(0, 340, 1, -10)
-        NotifContainer.Position = UDim2.new(1, -350, 0, 0)
-        NotifContainer.BackgroundTransparency = 1
-        NotifContainer.BorderSizePixel = 0
-        NotifContainer.Parent = NotifGui
-        NotifContainer.ClipsDescendants = true
-
-        local layout = Instance.new("UIListLayout")
-        layout.Padding = UDim.new(0, 6)
-        layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-        layout.SortOrder = Enum.SortOrder.LayoutOrder
-        layout.Parent = NotifContainer
-    end
-
-    local toast = Instance.new("Frame")
-    toast.Size = UDim2.new(1, 0, 0, 0)
-    toast.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-    toast.BackgroundTransparency = 0.08
-    toast.BorderSizePixel = 0
-    toast.ClipsDescendants = true
-    toast.Parent = NotifContainer
-
-    local uc = Instance.new("UICorner")
-    uc.CornerRadius = UDim.new(0, 8)
-    uc.Parent = toast
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(50, 50, 70)
-    stroke.Thickness = 1
-    stroke.Transparency = 0.4
-    stroke.Parent = toast
-
-    local colorStrip = Instance.new("Frame")
-    colorStrip.Size = UDim2.new(0, 4, 1, 0)
-    colorStrip.BackgroundColor3 = col
-    colorStrip.BorderSizePixel = 0
-    colorStrip.Parent = toast
-    Instance.new("UICorner", colorStrip).CornerRadius = UDim.new(0, 4)
-
-    local iconLabel = Instance.new("TextLabel")
-    iconLabel.Size = UDim2.new(0, 28, 1, 0)
-    iconLabel.Position = UDim2.new(0, 8, 0, 0)
-    iconLabel.BackgroundTransparency = 1
-    iconLabel.Text = icon
-    iconLabel.TextColor3 = col
-    iconLabel.Font = Enum.Font.GothamBold
-    iconLabel.TextSize = 16
-    iconLabel.Parent = toast
-
-    local titleLabel = Instance.new("TextLabel")
-    titleLabel.Size = UDim2.new(1, -90, 0, 18)
-    titleLabel.Position = UDim2.new(0, 40, 0, 6)
-    titleLabel.BackgroundTransparency = 1
-    titleLabel.Text = title
-    titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    titleLabel.Font = Enum.Font.GothamBold
-    titleLabel.TextSize = 13
-    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-    titleLabel.Parent = toast
-
-    local descLabel = Instance.new("TextLabel")
-    descLabel.Size = UDim2.new(1, -90, 0, 16)
-    descLabel.Position = UDim2.new(0, 40, 0, 24)
-    descLabel.BackgroundTransparency = 1
-    descLabel.Text = desc or ""
-    descLabel.TextColor3 = Color3.fromRGB(160, 160, 180)
-    descLabel.Font = Enum.Font.Gotham
-    descLabel.TextSize = 12
-    descLabel.TextXAlignment = Enum.TextXAlignment.Left
-    descLabel.TextTruncate = Enum.TextTruncate.AtEnd
-    descLabel.Parent = toast
-
-    local xBtn = Instance.new("TextButton")
-    xBtn.Size = UDim2.new(0, 20, 0, 20)
-    xBtn.Position = UDim2.new(1, -26, 0, 6)
-    xBtn.BackgroundTransparency = 1
-    xBtn.Text = "✕"
-    xBtn.TextColor3 = Color3.fromRGB(160, 160, 180)
-    xBtn.Font = Enum.Font.Gotham
-    xBtn.TextSize = 14
-    xBtn.Parent = toast
-    xBtn.MouseButton1Click:Connect(function()
-        Tween(toast, {Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1}, 0.2)
-        for _, v in pairs(toast:GetChildren()) do
-            pcall(function() Tween(v, {BackgroundTransparency = 1}, 0.15) end)
-            pcall(function() Tween(v, {TextTransparency = 1}, 0.15) end)
-        end
-        task.wait(0.2)
-        toast:Destroy()
-        NotifActive = math.max(0, NotifActive - 1)
-        ProcessNotifQueue()
-    end)
-
-    toast.Size = UDim2.new(1, 0, 0, 0)
-    toast.BackgroundTransparency = 1
-    toast.Parent = NotifContainer
-    Tween(toast, {Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 0.08}, 0.25, Enum.EasingStyle.Quint)
-    toast.Position = UDim2.new(0, 60, 0, 0)
-    Tween(toast, {Position = UDim2.new(0, 0, 0, 0)}, 0.3, Enum.EasingStyle.Quint)
-    task.wait(0.05)
-    Tween(colorStrip, {Size = UDim2.new(0, 4, 1, 0)}, 0.3)
-
-    NotifActive = NotifActive + 1
-
-    task.delay(duration, function()
-        if toast and toast.Parent then
-            Tween(toast, {Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1}, 0.2)
-            for _, v in pairs(toast:GetChildren()) do
-                pcall(function() Tween(v, {BackgroundTransparency = 1}, 0.15) end)
-                pcall(function() Tween(v, {TextTransparency = 1}, 0.15) end)
-            end
-            task.wait(0.2)
-            toast:Destroy()
-            NotifActive = math.max(0, NotifActive - 1)
-            ProcessNotifQueue()
-        end
-    end)
-end
-
-local function ProcessNotifQueue()
-    while #NotifQueue > 0 and NotifActive < NotifMaxVisible do
-        local n = table.remove(NotifQueue, 1)
-        Notify(n.ntype, n.title, n.desc, n.duration)
-    end
-end
-
 --- Hook: player join/leave
 local NotifPlayerConns = {}
 local function SetupPlayerNotifs()
     local function onJoin(player)
         if player ~= game.Players.LocalPlayer then
-            Notify("success", "Joueur rejoint", player.Name)
+            OrionLib:MakeNotification({
+                Name = "Joueur rejoint",
+                Content = player.Name,
+                Time = 5
+            })
         end
     end
     local function onLeave(player)
         if player ~= game.Players.LocalPlayer then
-            Notify("warning", "Joueur quitte", player.Name)
+            OrionLib:MakeNotification({
+                Name = "Joueur quitte",
+                Content = player.Name,
+                Time = 5
+            })
         end
     end
     table.insert(NotifPlayerConns, game.Players.PlayerAdded:Connect(onJoin))
@@ -670,46 +547,30 @@ end
 SetupPlayerNotifs()
 
 --- Paramètres tab
-local SettingsTab = Window:NewTab("Paramètres")
-local SettingsSection = SettingsTab:NewSection("Préférences")
+local SettingsTab = Window:MakeTab({Name = "Paramètres", Icon = "rbxassetid://4483345998"})
 
-SettingsSection:NewButton("Tester notification", "Afficher une notification de test", function()
-    Notify("info", "Test notification", "Ceci est une notification de test")
-    task.wait(1)
-    Notify("success", "Succès", "Opération réussie")
-    task.wait(1)
-    Notify("warning", "Attention", "Ceci est un avertissement")
-    task.wait(1)
-    Notify("error", "Erreur", "Une erreur est survenue")
-
-end)
-
---- Applique la config sauvegardée au démarrage
-task.spawn(function()
-    task.wait(1.5)
-    if Config.esp and not ESPtoggled and ESPtoggleObj then
-        pcall(function() ESPtoggleObj:Set(true) end)
+SettingsTab:AddButton({
+    Name = "Tester notification",
+    Callback = function()
+        OrionLib:MakeNotification({
+            Name = "Test notification",
+            Content = "Ceci est une notification de test",
+            Time = 5
+        })
+        task.wait(1)
+        OrionLib:MakeNotification({
+            Name = "Succès",
+            Content = "Opération réussie",
+            Time = 5
+        })
+        task.wait(1)
+        OrionLib:MakeNotification({
+            Name = "Attention",
+            Content = "Ceci est un avertissement",
+            Time = 5
+        })
     end
-end)
+})
 
---- Auto cleanup on GUI close
-spawn(function()
-    wait(0.5)
-    for _, child in pairs(game:GetService("CoreGui"):GetChildren()) do
-        if child:IsA("ScreenGui") and child:FindFirstChild("Main", true) then
-            child.Destroying:Connect(function()
-                if ESPloop then ESPloop:Disconnect() end
-                if PlayerAddedConn then PlayerAddedConn:Disconnect() end
-                for _, c in pairs(NotifPlayerConns) do
-                    pcall(function() c:Disconnect() end)
-                end
-                NotifPlayerConns = {}
-                if NotifGui then pcall(function() NotifGui:Destroy() end) NotifGui = nil end
-                NotifContainer = nil
-                NotifQueue = {}
-                FullCleanup()
-            end)
-            break
-        end
-    end
-end)
+--- Init Orion (load config)
+OrionLib:Init()
