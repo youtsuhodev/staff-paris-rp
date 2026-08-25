@@ -6,13 +6,13 @@ local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 
 --- Orion UI
-local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/jensonhirst/Orion/main/source"))()
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Qanuir/orion-ui/refs/heads/main/source.lua"))()
 local Window = OrionLib:MakeWindow({
-    Name = "EH Tools - Prison Life",
-    ConfigFolder = "EH_PrisonLife",
+    Name = "PRISON LIFE v2",
+    ConfigFolder = "PRISON_LIFE_v2",
     SaveConfig = true,
     IntroEnabled = true,
-    IntroText = "EH Prison Life",
+    IntroText = "PRISON LIFE v2",
     HidePremium = true
 })
 
@@ -849,7 +849,7 @@ SetupPlayerNotifs()
 OrionLib:Init()
 
 OrionLib:MakeNotification({
-    Name = "EH Prison Life",
+    Name = "PRISON LIFE v2",
     Content = "Script chargé ! Bonne chance en prison.",
     Time = 5
 })
