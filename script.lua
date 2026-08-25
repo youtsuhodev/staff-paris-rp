@@ -1,39 +1,35 @@
-local TweenService = game:GetService("TweenService")
-local UIS = game:GetService("UserInputService")
+local repo = "https://raw.githubusercontent.com/mstudio45/LinoriaLib/main/"
+local Library = loadstring(game:HttpGet(repo .. "Library.lua"))()
+local SaveManager = loadstring(game:HttpGet(repo .. "addons/SaveManager.lua"))()
+
+local Options = Library.Options
+local Toggles = Library.Toggles
+
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
 
---- Orion UI
-local OrionLib
-local ok, err = pcall(function()
-    OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Qanuir/orion-ui/main/source.lua"))()
-end)
-if not ok or not OrionLib then
-    game:GetService("StarterGui"):SetCore("SendNotification", {
-        Title = "Erreur",
-        Text = "Orion UI impossible à charger: " .. tostring(err),
-        Duration = 10
-    })
-    return
-end
-
-local Window = OrionLib:MakeWindow({
-    Name = "PRISON LIFE v2",
-    ConfigFolder = "PRISON_LIFE_v2",
-    SaveConfig = true,
-    IntroEnabled = false,
-    HidePremium = true
+local Window = Library:CreateWindow({
+    Title = "PRISON LIFE v2",
+    Center = true,
+    AutoShow = true,
+    Resizable = true,
+    ShowCustomCursor = true,
+    UnlockMouseWhileOpen = true,
+    NotifySide = "Right",
+    TabPadding = 8,
+    MenuFadeTime = 0.2
 })
 
---- Cleanup system
-local AllConns = {}
-
-local function AddConn(c)
-    table.insert(AllConns, c)
-    return c
-end
+local Tabs = {
+    PrisonLife = Window:AddTab("Prison Life"),
+    ESP = Window:AddTab("ESP"),
+    Combat = Window:AddTab("Combat"),
+    Mouvement = Window:AddTab("Mouvement"),
+    ["UI Settings"] = Window:AddTab("UI Settings"),
+}
 
 --- Utility
 local function GetCharacter()
@@ -50,10 +46,14 @@ local function GetHumanoid()
     return char and char:FindFirstChildOfClass("Humanoid")
 end
 
---- Prison Life Tab
-local PLTab = Window:MakeTab({Name = "Prison Life", Icon = "rbxassetid://4483345998"})
+--- ==================== PRISON LIFE TAB ====================
+local PLLeft = Tabs.PrisonLife:AddLeftGroupbox("Teleport")
+local PLRight = Tabs.PrisonLife:AddRightGroupbox("Armes")
+local PLLeft2 = Tabs.PrisonLife:AddLeftGroupbox("Combat")
+local PLRight2 = Tabs.PrisonLife:AddRightGroupbox("Équipe")
+local PLLeft3 = Tabs.PrisonLife:AddLeftGroupbox("Divers")
 
---- Teleport Locations (Prison Life map)
+--- Teleport Locations
 local TeleportLocations = {
     {Name = "Yard", CFrame = CFrame.new(887, -22, 1564)},
     {Name = "Prison Cell", CFrame = CFrame.new(918, -22, 1588)},
@@ -69,68 +69,56 @@ local TeleportLocations = {
     {Name = "Cafeteria", CFrame = CFrame.new(918, -22, 1560)},
 }
 
-local SelectedTeleport = "Yard"
+local function GetLocationNames()
+    local names = {}
+    for _, loc in pairs(TeleportLocations) do
+        table.insert(names, loc.Name)
+    end
+    return names
+end
 
-PLTab:AddDropdown({
-    Name = "Lieu de TP",
-    Options = (function()
-        local names = {}
-        for _, loc in pairs(TeleportLocations) do
-            table.insert(names, loc.Name)
-        end
-        return names
-    end)(),
-    Default = "Yard",
-    Callback = function(value)
-        SelectedTeleport = value
+PLLeft:AddDropdown("TPLocation", {
+    Values = GetLocationNames(),
+    Default = 1,
+    Multi = false,
+    Text = "Destination",
+    Callback = function(Value)
+        -- store selection
     end
 })
 
-PLTab:AddButton({
-    Name = "Teleporter",
-    Callback = function()
+PLLeft:AddButton({
+    Text = "Teleporter",
+    Func = function()
         local hrp = GetHRP()
-        if not hrp then return end
+        if not hrp then Library:Notify("Pas de character") return end
+        local selected = Options.TPLocation.Value
         for _, loc in pairs(TeleportLocations) do
-            if loc.Name == SelectedTeleport then
+            if loc.Name == selected then
                 hrp.CFrame = loc.CFrame
-                OrionLib:MakeNotification({
-                    Name = "Teleport",
-                    Content = "Teleporté vers " .. loc.Name,
-                    Time = 3
-                })
+                Library:Notify("TP vers " .. loc.Name)
                 break
             end
         end
     end
 })
 
-PLTab:AddButton({
-    Name = "TP vers joueur",
-    Callback = function()
-        OrionLib:MakeNotification({
-            Name = "Info",
-            Content = "Utilise /goto [nom] dans le chat",
-            Time = 5
-        })
+PLLeft:AddButton({
+    Text = "TP vers joueur (/goto)",
+    Func = function()
+        Library:Notify("Utilise /goto [nom] dans le chat")
     end
 })
 
---- Weapons
-PLTab:AddSection({Name = "Armes"})
-
-PLTab:AddButton({
-    Name = "Grab All Guns",
-    Callback = function()
+--- Armes
+PLRight:AddButton({
+    Text = "Grab All Guns",
+    Func = function()
         pcall(function()
-            local char = GetCharacter()
-            if not char then return end
-            local hrp = char:FindFirstChild("HumanoidRootPart")
+            local hrp = GetHRP()
             if not hrp then return end
-
             local gunNames = {"Remington 870", "M4A1", "AK-47", "M9", "RPG"}
             local found = 0
-
             for _, obj in pairs(Workspace:GetDescendants()) do
                 if obj:IsA("Tool") then
                     for _, gun in pairs(gunNames) do
@@ -145,19 +133,14 @@ PLTab:AddButton({
                     end
                 end
             end
-
-            OrionLib:MakeNotification({
-                Name = "Armes",
-                Content = found .. " armes récupérées",
-                Time = 3
-            })
+            Library:Notify(found .. " armes récupérées")
         end)
     end
 })
 
-PLTab:AddButton({
-    Name = "Grab Shotgun",
-    Callback = function()
+PLRight:AddButton({
+    Text = "Grab Shotgun",
+    Func = function()
         pcall(function()
             local hrp = GetHRP()
             if not hrp then return end
@@ -175,9 +158,9 @@ PLTab:AddButton({
     end
 })
 
-PLTab:AddButton({
-    Name = "Grab AK-47",
-    Callback = function()
+PLRight:AddButton({
+    Text = "Grab AK-47",
+    Func = function()
         pcall(function()
             local hrp = GetHRP()
             if not hrp then return end
@@ -195,9 +178,9 @@ PLTab:AddButton({
     end
 })
 
-PLTab:AddButton({
-    Name = "Grab M4A1",
-    Callback = function()
+PLRight:AddButton({
+    Text = "Grab M4A1",
+    Func = function()
         pcall(function()
             local hrp = GetHRP()
             if not hrp then return end
@@ -215,9 +198,9 @@ PLTab:AddButton({
     end
 })
 
-PLTab:AddButton({
-    Name = "Grab Pistol (M9)",
-    Callback = function()
+PLRight:AddButton({
+    Text = "Grab Pistol (M9)",
+    Func = function()
         pcall(function()
             local hrp = GetHRP()
             if not hrp then return end
@@ -235,22 +218,14 @@ PLTab:AddButton({
     end
 })
 
---- Combat
-PLTab:AddSection({Name = "Combat"})
-
-local KillAuraEnabled = false
-local KillAuraConn = nil
-
-PLTab:AddToggle({
-    Name = "Kill Aura",
+--- Combat (Prison Life)
+PLLeft2:AddToggle("KillAura", {
+    Text = "Kill Aura",
     Default = false,
-    Flag = "KillAura",
-    Save = true,
     Callback = function(state)
-        KillAuraEnabled = state
         if state then
-            KillAuraConn = AddConn(RunService.Heartbeat:Connect(function()
-                if not KillAuraEnabled then return end
+            _G.KillAuraConn = RunService.Heartbeat:Connect(function()
+                if not Toggles.KillAura.Value then return end
                 pcall(function()
                     local hrp = GetHRP()
                     if not hrp then return end
@@ -269,26 +244,20 @@ PLTab:AddToggle({
                         end
                     end
                 end)
-            end))
+            end)
         else
-            if KillAuraConn then KillAuraConn:Disconnect() KillAuraConn = nil end
+            if _G.KillAuraConn then _G.KillAuraConn:Disconnect() _G.KillAuraConn = nil end
         end
     end
 })
 
-local AutoArrestEnabled = false
-local AutoArrestConn = nil
-
-PLTab:AddToggle({
-    Name = "Auto Arrest",
+PLLeft2:AddToggle("AutoArrest", {
+    Text = "Auto Arrest",
     Default = false,
-    Flag = "AutoArrest",
-    Save = true,
     Callback = function(state)
-        AutoArrestEnabled = state
         if state then
-            AutoArrestConn = AddConn(RunService.Heartbeat:Connect(function()
-                if not AutoArrestEnabled then return end
+            _G.AutoArrestConn = RunService.Heartbeat:Connect(function()
+                if not Toggles.AutoArrest.Value then return end
                 pcall(function()
                     local char = GetCharacter()
                     if not char then return end
@@ -309,61 +278,57 @@ PLTab:AddToggle({
                         end
                     end
                 end)
-            end))
+            end)
         else
-            if AutoArrestConn then AutoArrestConn:Disconnect() AutoArrestConn = nil end
+            if _G.AutoArrestConn then _G.AutoArrestConn:Disconnect() _G.AutoArrestConn = nil end
         end
     end
 })
 
-PLTab:AddSection({Name = "Équipe"})
-
-PLTab:AddButton({
-    Name = "Rejoindre Prisonniers",
-    Callback = function()
+--- Équipe
+PLRight2:AddButton({
+    Text = "Rejoindre Prisonniers",
+    Func = function()
         pcall(function()
             local team = Workspace:FindFirstChild("Prisoners")
             if team then
                 LocalPlayer.Team = team
-                OrionLib:MakeNotification({Name = "Équipe", Content = "Prisonniers", Time = 3})
+                Library:Notify("Équipe: Prisonniers")
             end
         end)
     end
 })
 
-PLTab:AddButton({
-    Name = "Rejoindre Police",
-    Callback = function()
+PLRight2:AddButton({
+    Text = "Rejoindre Police",
+    Func = function()
         pcall(function()
             local team = Workspace:FindFirstChild("Guards")
             if team then
                 LocalPlayer.Team = team
-                OrionLib:MakeNotification({Name = "Équipe", Content = "Police", Time = 3})
+                Library:Notify("Équipe: Police")
             end
         end)
     end
 })
 
-PLTab:AddButton({
-    Name = "Rejoindre Criminels",
-    Callback = function()
+PLRight2:AddButton({
+    Text = "Rejoindre Criminels",
+    Func = function()
         pcall(function()
             local team = Workspace:FindFirstChild("Criminals")
             if team then
                 LocalPlayer.Team = team
-                OrionLib:MakeNotification({Name = "Équipe", Content = "Criminels", Time = 3})
+                Library:Notify("Équipe: Criminels")
             end
         end)
     end
 })
 
-PLTab:AddSection({Name = "Divers"})
-
-PLTab:AddToggle({
-    Name = "God Mode",
+--- Divers
+PLLeft3:AddToggle("GodMode", {
+    Text = "God Mode",
     Default = false,
-    Flag = "GodMode",
-    Save = true,
     Callback = function(state)
         pcall(function()
             local hum = GetHumanoid()
@@ -380,15 +345,13 @@ PLTab:AddToggle({
     end
 })
 
-PLTab:AddToggle({
-    Name = "Anti-AFK",
+PLLeft3:AddToggle("AntiAFK", {
+    Text = "Anti-AFK",
     Default = true,
-    Flag = "AntiAFK",
-    Save = true,
     Callback = function(state)
         if state then
             pcall(function()
-                VirtualUser = game:GetService("VirtualUser")
+                local VirtualUser = game:GetService("VirtualUser")
                 LocalPlayer.Idled:Connect(function()
                     VirtualUser:Button2Down(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
                     task.wait(0.1)
@@ -399,8 +362,9 @@ PLTab:AddToggle({
     end
 })
 
---- ESP Tab
-local ESPtab = Window:MakeTab({Name = "ESP", Icon = "rbxassetid://4483345998"})
+--- ==================== ESP TAB ====================
+local ESPLeft = Tabs.ESP:AddLeftGroupbox("ESP")
+local ESPRight = Tabs.ESP:AddRightGroupbox("Options")
 
 local ESPtoggled = false
 local ESPobjects = {}
@@ -424,7 +388,6 @@ local function CreateESP(player)
     box.Filled = false
     box.Transparency = 0
     box.Visible = false
-    table.insert(AllConns, box)
 
     local text = Drawing.new("Text")
     text.Color = Color3.fromRGB(255, 255, 255)
@@ -433,7 +396,6 @@ local function CreateESP(player)
     text.Outline = true
     text.OutlineColor = Color3.fromRGB(0, 0, 0)
     text.Visible = false
-    table.insert(AllConns, text)
 
     local distText = Drawing.new("Text")
     distText.Color = Color3.fromRGB(140, 160, 255)
@@ -441,21 +403,18 @@ local function CreateESP(player)
     distText.Center = true
     distText.Outline = true
     distText.Visible = false
-    table.insert(AllConns, distText)
 
     local healthBg = Drawing.new("Square")
     healthBg.Color = Color3.fromRGB(30, 30, 30)
     healthBg.Filled = true
     healthBg.Transparency = 0
     healthBg.Visible = false
-    table.insert(AllConns, healthBg)
 
     local healthBar = Drawing.new("Square")
     healthBar.Color = Color3.fromRGB(60, 200, 60)
     healthBar.Filled = true
     healthBar.Transparency = 0
     healthBar.Visible = false
-    table.insert(AllConns, healthBar)
 
     ESPobjects[player] = {Box = box, Text = text, Distance = distText, HealthBar = healthBar, HealthBg = healthBg}
 end
@@ -527,11 +486,9 @@ local function SafeUpdateESP()
     if not ok then warn("ESP error:", err) end
 end
 
-ESPtab:AddToggle({
-    Name = "Player ESP",
+ESPLeft:AddToggle("PlayerESP", {
+    Text = "Player ESP",
     Default = false,
-    Flag = "ESPEnabled",
-    Save = true,
     Callback = function(state)
         ESPtoggled = state
         if state then
@@ -541,12 +498,10 @@ ESPtab:AddToggle({
                     CreateESP(player)
                 end
             end
-            PlayerAddedConn = AddConn(Players.PlayerAdded:Connect(function(player)
-                if ESPtoggled then
-                    CreateESP(player)
-                end
-            end))
-            ESPloop = AddConn(RunService.RenderStepped:Connect(SafeUpdateESP))
+            PlayerAddedConn = Players.PlayerAdded:Connect(function(player)
+                if ESPtoggled then CreateESP(player) end
+            end)
+            ESPloop = RunService.RenderStepped:Connect(SafeUpdateESP)
         else
             if ESPloop then ESPloop:Disconnect() end
             if PlayerAddedConn then PlayerAddedConn:Disconnect() end
@@ -555,11 +510,9 @@ ESPtab:AddToggle({
     end
 })
 
-ESPtab:AddToggle({
-    Name = "ESP Team Color",
+ESPRight:AddToggle("ESPTeamColor", {
+    Text = "ESP Team Color",
     Default = true,
-    Flag = "ESPTeamColor",
-    Save = true,
     Callback = function(state)
         if state then
             for player, objects in pairs(ESPobjects) do
@@ -575,8 +528,8 @@ ESPtab:AddToggle({
     end
 })
 
---- Combat Tab (Aimbot)
-local CombatTab = Window:MakeTab({Name = "Combat", Icon = "rbxassetid://4483345998"})
+--- ==================== COMBAT TAB ====================
+local CombatLeft = Tabs.Combat:AddLeftGroupbox("Aimbot")
 
 local AimbotEnabled = false
 local AimbotConn = nil
@@ -617,45 +570,38 @@ local function AimAt(player)
     end
 end
 
-local function ToggleAimbot(state)
-    AimbotEnabled = state
-    if state then
-        AimbotConn = AddConn(RunService.Heartbeat:Connect(function()
-            if not AimbotEnabled then return end
-            local target = GetTarget()
-            if target then AimAt(target) end
-        end))
-    else
-        if AimbotConn then AimbotConn:Disconnect() AimbotConn = nil end
-    end
-end
-
-CombatTab:AddToggle({
-    Name = "Aimbot",
+CombatLeft:AddToggle("Aimbot", {
+    Text = "Aimbot",
     Default = false,
-    Flag = "AimbotEnabled",
-    Save = true,
     Callback = function(state)
-        ToggleAimbot(state)
+        AimbotEnabled = state
+        if state then
+            AimbotConn = RunService.Heartbeat:Connect(function()
+                if not AimbotEnabled then return end
+                local target = GetTarget()
+                if target then AimAt(target) end
+            end)
+        else
+            if AimbotConn then AimbotConn:Disconnect() AimbotConn = nil end
+        end
     end
 })
 
-CombatTab:AddSlider({
-    Name = "FOV",
+CombatLeft:AddSlider("AimFOV", {
+    Text = "FOV",
+    Default = 200,
     Min = 50,
     Max = 400,
-    Default = 200,
-    Color = Color3.fromRGB(9, 149, 98),
-    Flag = "AimFOV",
-    Save = true,
-    ValueName = "pixels",
+    Rounding = 0,
     Callback = function(val)
         AimFOV = val
     end
 })
 
---- Mouvement Tab
-local MoveTab = Window:MakeTab({Name = "Mouvement", Icon = "rbxassetid://4483345998"})
+--- ==================== MOUVEMENT TAB ====================
+local MoveLeft = Tabs.Mouvement:AddLeftGroupbox("Vitesse")
+local MoveRight = Tabs.Mouvement:AddRightGroupbox("Position")
+local MoveLeft2 = Tabs.Mouvement:AddLeftGroupbox("Saut")
 
 --- Fly
 local FlyEnabled = false
@@ -689,7 +635,7 @@ local function StartFly()
     bg.MaxTorque = Vector3.new(10000, 10000, 10000)
     bg.Parent = hrp
     local cam = workspace.CurrentCamera
-    FlyConn = AddConn(RunService.RenderStepped:Connect(function()
+    FlyConn = RunService.RenderStepped:Connect(function()
         if not FlyEnabled or not hrp or not hrp.Parent then StopFly() return end
         local move = Vector3.new(0, 0, 0)
         if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + cam.CFrame.LookVector end
@@ -700,14 +646,12 @@ local function StartFly()
         if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then move = move + Vector3.new(0, -1, 0) end
         bv.Velocity = move ~= Vector3.new(0, 0, 0) and move * 50 or Vector3.new(0, 0, 0)
         bg.CFrame = CFrame.new(hrp.Position, hrp.Position + cam.CFrame.LookVector)
-    end))
+    end)
 end
 
-MoveTab:AddToggle({
-    Name = "Fly",
+MoveRight:AddToggle("Fly", {
+    Text = "Fly",
     Default = false,
-    Flag = "FlyEnabled",
-    Save = true,
     Callback = function(state)
         if state then StartFly() else StopFly() end
     end
@@ -729,53 +673,20 @@ local function ToggleNoclip(state)
     if not char then return end
     if state then
         ApplyNoclip(char, true)
-        NoclipConn = AddConn(char.DescendantAdded:Connect(function(desc)
+        NoclipConn = char.DescendantAdded:Connect(function(desc)
             if desc:IsA("BasePart") and NoclipEnabled then desc.CanCollide = false end
-        end))
+        end)
     else
         if NoclipConn then NoclipConn:Disconnect() NoclipConn = nil end
         ApplyNoclip(char, false)
     end
 end
 
-MoveTab:AddToggle({
-    Name = "Noclip",
+MoveRight:AddToggle("Noclip", {
+    Text = "Noclip",
     Default = false,
-    Flag = "NoclipEnabled",
-    Save = true,
     Callback = function(state)
         ToggleNoclip(state)
-    end
-})
-
---- Infinite Jump
-local InfJumpEnabled = false
-local InfJumpConn = nil
-
-local function ToggleInfJump(state)
-    InfJumpEnabled = state
-    if state then
-        InfJumpConn = AddConn(UIS.JumpRequest:Connect(function()
-            if not InfJumpEnabled then return end
-            local hum = GetHumanoid()
-            if hum then
-                hum:ChangeState(Enum.HumanoidStateType.Jumping)
-                task.wait(0.05)
-                hum:ChangeState(Enum.HumanoidStateType.Jumping)
-            end
-        end))
-    else
-        if InfJumpConn then InfJumpConn:Disconnect() InfJumpConn = nil end
-    end
-end
-
-MoveTab:AddToggle({
-    Name = "Saut Infini",
-    Default = false,
-    Flag = "InfJumpEnabled",
-    Save = true,
-    Callback = function(state)
-        ToggleInfJump(state)
     end
 })
 
@@ -796,31 +707,22 @@ local function ApplySpeed(char, state)
     end
 end
 
-local function ToggleSpeed(state)
-    SpeedEnabled = state
-    local char = GetCharacter()
-    if char then ApplySpeed(char, state) end
-end
-
-MoveTab:AddToggle({
-    Name = "Speed",
+MoveLeft:AddToggle("Speed", {
+    Text = "Speed",
     Default = false,
-    Flag = "SpeedEnabled",
-    Save = true,
     Callback = function(state)
-        ToggleSpeed(state)
+        SpeedEnabled = state
+        local char = GetCharacter()
+        if char then ApplySpeed(char, state) end
     end
 })
 
-MoveTab:AddSlider({
-    Name = "Vitesse",
+MoveLeft:AddSlider("SpeedValue", {
+    Text = "Vitesse",
+    Default = 50,
     Min = 16,
     Max = 200,
-    Default = 50,
-    Color = Color3.fromRGB(9, 149, 98),
-    Flag = "SpeedValue",
-    Save = true,
-    ValueName = "walkspeed",
+    Rounding = 0,
     Callback = function(val)
         SpeedValue = val
         if SpeedEnabled then
@@ -830,37 +732,82 @@ MoveTab:AddSlider({
     end
 })
 
---- Reconnect au respawn
-local MoveCharConn = AddConn(LocalPlayer.CharacterAdded:Connect(function(char)
+--- Infinite Jump
+local InfJumpEnabled = false
+local InfJumpConn = nil
+
+MoveLeft2:AddToggle("InfJump", {
+    Text = "Saut Infini",
+    Default = false,
+    Callback = function(state)
+        InfJumpEnabled = state
+        if state then
+            InfJumpConn = UIS.JumpRequest:Connect(function()
+                if not InfJumpEnabled then return end
+                local hum = GetHumanoid()
+                if hum then
+                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
+                    task.wait(0.05)
+                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end)
+        else
+            if InfJumpConn then InfJumpConn:Disconnect() InfJumpConn = nil end
+        end
+    end
+})
+
+--- Respawn reconnect
+LocalPlayer.CharacterAdded:Connect(function(char)
     task.wait(0.5)
     if SpeedEnabled then ApplySpeed(char, true) end
     if NoclipEnabled then ToggleNoclip(true) end
     if FlyEnabled then StartFly() end
-end))
+end)
 
---- Notifications join/leave
-local NotifPlayerConns = {}
-local function SetupPlayerNotifs()
-    local function onJoin(player)
-        if player ~= LocalPlayer then
-            OrionLib:MakeNotification({Name = "Joueur rejoint", Content = player.Name, Time = 5})
-        end
+--- Player notifications
+Players.PlayerAdded:Connect(function(player)
+    if player ~= LocalPlayer then
+        Library:Notify(player.Name .. " a rejoint")
     end
-    local function onLeave(player)
-        if player ~= LocalPlayer then
-            OrionLib:MakeNotification({Name = "Joueur quitte", Content = player.Name, Time = 5})
-        end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    if player ~= LocalPlayer then
+        Library:Notify(player.Name .. " a quitté")
     end
-    table.insert(NotifPlayerConns, Players.PlayerAdded:Connect(onJoin))
-    table.insert(NotifPlayerConns, Players.PlayerRemoving:Connect(onLeave))
-end
-SetupPlayerNotifs()
+end)
 
---- Init
-OrionLib:Init()
+--- Watermark
+Library:SetWatermarkVisibility(true)
+local FrameTimer = tick()
+local FrameCounter = 0
+local FPS = 60
 
-OrionLib:MakeNotification({
-    Name = "PRISON LIFE v2",
-    Content = "Script chargé ! Bonne chance en prison.",
-    Time = 5
-})
+RunService.RenderStepped:Connect(function()
+    FrameCounter += 1
+    if (tick() - FrameTimer) >= 1 then
+        FPS = FrameCounter
+        FrameTimer = tick()
+        FrameCounter = 0
+    end
+    Library:SetWatermark(("PRISON LIFE v2 | %d fps"):format(math.floor(FPS)))
+end)
+
+--- UI Settings
+local MenuGroup = Tabs["UI Settings"]:AddLeftGroupbox("Menu")
+MenuGroup:AddToggle("KeybindMenuOpen", {Default = Library.KeybindFrame.Visible, Text = "Open Keybind Menu", Callback = function(value) Library.KeybindFrame.Visible = value end})
+MenuGroup:AddToggle("ShowCustomCursor", {Text = "Custom Cursor", Default = true, Callback = function(Value) Library.ShowCustomCursor = Value end})
+MenuGroup:AddDivider()
+MenuGroup:AddLabel("Menu bind"):AddKeyPicker("MenuKeybind", {Default = "RightShift", NoUI = true, Text = "Menu keybind"})
+MenuGroup:AddButton("Unload", function() Library:Unload() end)
+Library.ToggleKeybind = Options.MenuKeybind
+
+SaveManager:SetLibrary(Library)
+SaveManager:IgnoreThemeSettings()
+SaveManager:SetIgnoreIndexes({"MenuKeybind"})
+SaveManager:SetFolder("PRISON_LIFE_v2")
+SaveManager:BuildConfigSection(Tabs["UI Settings"])
+SaveManager:LoadAutoloadConfig()
+
+Library:Notify("PRISON LIFE v2 chargé !")
