@@ -6,13 +6,24 @@ local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 
 --- Orion UI
-local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Qanuir/orion-ui/refs/heads/main/source.lua"))()
+local OrionLib
+local ok, err = pcall(function()
+    OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Qanuir/orion-ui/main/source.lua"))()
+end)
+if not ok or not OrionLib then
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Erreur",
+        Text = "Orion UI impossible à charger: " .. tostring(err),
+        Duration = 10
+    })
+    return
+end
+
 local Window = OrionLib:MakeWindow({
     Name = "PRISON LIFE v2",
     ConfigFolder = "PRISON_LIFE_v2",
     SaveConfig = true,
-    IntroEnabled = true,
-    IntroText = "PRISON LIFE v2",
+    IntroEnabled = false,
     HidePremium = true
 })
 
